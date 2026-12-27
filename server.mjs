@@ -49,3 +49,4 @@ export default {async fetch(req,env){
  await save(key,entry)
  return json(entry)
 }}
+export {initialReviews}
