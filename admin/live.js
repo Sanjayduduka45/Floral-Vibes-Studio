@@ -11,14 +11,14 @@ export async function liveStudio(){
   if(videos.length){
    const section=document.createElement('section')
    section.id='videos'
-   section.innerHTML='<div class="tag">Studio films</div><h2>Flowers in <i>motion</i></h2><div class="films"></div>'
+   section.innerHTML='<h2>Floral <i>Stories</i></h2><div class="films"></div>'
    document.querySelector('#work').after(section)
    mountFilms(section,videos,settings?.phone)
    const menuLink=document.querySelector('header nav a[href="#videos"]')
    if(menuLink)menuLink.hidden=false
    const a=document.createElement('a')
    a.href='#videos'
-   a.textContent='Watch videos'
+   a.textContent='Watch our films'
    a.className='link'
    document.querySelector('#work h2').after(a)
   }
