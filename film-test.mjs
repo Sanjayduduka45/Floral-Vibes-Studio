@@ -31,7 +31,7 @@ for(const [items,n] of [[[sample],3],[[upload,sample],4],[[upload],1]]){
  video.onpointerenter({pointerType:"touch"})
  assert.equal(video.paused,reduced)
  video.onpointerenter({pointerType:"mouse"})
- assert(video.paused)
+ assert.equal(video.paused,reduced)
  assert.equal(track.style.animationPlayState,"paused")
  video.onpointerleave({pointerType:"mouse"})
  assert.equal(video.paused,reduced)
@@ -44,6 +44,8 @@ for(const [items,n] of [[[sample],3],[[upload,sample],4],[[upload],1]]){
  }
  stage.button.onclick()
  video.onpointerenter({pointerType:"mouse"})
+ assert.equal(video.paused,!reduced)
+ assert.equal(track.style.animationPlayState,"paused")
  video.onpointerleave({pointerType:"mouse"})
  assert.equal(video.paused,!reduced)
  observe([{target:stage,isIntersecting:false}])

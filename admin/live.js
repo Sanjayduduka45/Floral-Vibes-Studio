@@ -51,11 +51,11 @@ export function mountFilms(section,items){
  const players=[]
  const inView=new Set()
  function sync(){
-  const moving=visible&&!document.hidden&&!stopped&&!hovered
-  track.style.animationPlayState=moving?'running':'paused'
+  const playing=visible&&!document.hidden&&!stopped
+  track.style.animationPlayState=playing&&!hovered?'running':'paused'
   pause.textContent=stopped?'Play films':'Pause films'
   for(const video of players){
-   if(!moving||!inView.has(video)){if(!video.paused)video.pause();continue}
+   if(!playing||!inView.has(video)){if(!video.paused)video.pause();continue}
    if(video.paused)video.play().catch(()=>{})
   }
  }
