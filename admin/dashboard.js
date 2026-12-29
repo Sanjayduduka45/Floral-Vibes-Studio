@@ -2,7 +2,7 @@ import {configured,request,readStudio,mediaUrl} from './client.js'
 import {catalog,defaults,categories} from './catalog.js'
 const $=id=>document.getElementById(id)
 const login=$('login'),content=$('content'),upload=$('upload'),file=upload.elements.file
-let token,media=[],tab='content',timer,previewUrl,busy=false
+let user,token,media=[],tab='content',timer,previewUrl,busy=false
 function notify(message){
  clearTimeout(timer)
  $('status').textContent=message
@@ -15,7 +15,17 @@ function release(){
  previews=[]
  $('cards').replaceChildren()
 }
+const account=$('account')
+function resetAccount(){
+ account.reset()
+ account.querySelectorAll('[autocomplete]').forEach(field=>field.type='password')
+}
+$('show').onchange=()=>account.querySelectorAll('[autocomplete]').forEach(field=>field.type=$('show').checked?'text':'password')
 function locked(){
+ resetAccount()
+ user=null
+ $('identity').textContent=''
+ $('exit').disabled=false
  release()
  clearPreview()
  $('quotes').replaceChildren()
@@ -28,13 +38,14 @@ function locked(){
 async function run(action){
  if(busy)return
  busy=true
+ $('exit').disabled=true
  $('dashboard').inert=true
  login.inert=true
  notify('Working…')
  try{await action()}catch(err){
   if(err.status===401||err.status===403){locked();notify('Sign in again with an approved studio account.')}
   else notify(err.message)
- }finally{busy=false;login.inert=$('dashboard').inert=false}
+ }finally{busy=false;$('exit').disabled=false;login.inert=$('dashboard').inert=false}
 }
 function options(select,value=1){
  categories.slice(1).forEach((name,i)=>select.add(new Option(name,i+1)))
@@ -65,7 +76,14 @@ file.onchange=()=>{
 }
 options(upload.elements.category)
 function selectTab(next){
+ if(next===tab)return
+ resetAccount()
+ release()
+ clearPreview()
  tab=next
+ account.hidden=next!=='account'
+ $('heading').textContent={content:'Website content',photo:'Photo library',video:'Video library',reviews:'Customer reviews',account:'Account settings'}[tab]
+ window.scrollTo(0,0)
  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===tab))
  content.hidden=tab!=='content'
  $('reviews').hidden=tab!=='reviews'
@@ -191,6 +209,8 @@ login.onsubmit=e=>{
   const result=await request('/auth/v1/token?grant_type=password',{body:Object.fromEntries(new FormData(login))})
   login.reset()
   token=result.access_token
+  user=result.user
+  $('identity').textContent=user.email
   if(!await request('/rest/v1/rpc/fvs_can_edit',{token,body:{}})){
    await logout()
    throw Error('This account does not have studio access.')
@@ -203,6 +223,7 @@ login.onsubmit=e=>{
   media=[...studio.media.filter(m=>m.path),...catalog.map(([id,category,title])=>studio.media.find(m=>m.id===String(id))||{id:String(id),category,title,kind:'photo',path:null,hidden:false})]
   $('gate').hidden=true
   $('dashboard').hidden=$('exit').hidden=false
+  tab=null
   selectTab('content')
   notify('')
  })
@@ -233,3 +254,34 @@ upload.onsubmit=e=>{
  })
 }
 if(!configured){login.hidden=true;document.querySelector('.panel p').textContent='Studio access is awaiting Supabase configuration.'}
+
+account.onsubmit=e=>{
+ e.preventDefault()
+ const {current,next,repeat}=Object.fromEntries(new FormData(account))
+ if(next!==repeat)return notify('New passwords don’t match.')
+ if(next===current)return notify('Choose a different password.')
+ run(async()=>{
+  // Verify the current password even if the provider's optional check is disabled.
+  let fresh
+  try{
+   fresh=await request('/auth/v1/token?grant_type=password',{body:{email:user.email,password:current}})
+  }catch(error){
+   if(error.status===400)throw Error('Check your current password and try again.')
+   throw error
+  }
+  const verified=fresh.access_token
+  const closeSession=t=>request('/auth/v1/logout?scope=local',{token:t,method:'POST'}).catch(()=>{})
+  try{
+   if(!verified||fresh.user?.id!==user.id||!await request('/rest/v1/rpc/fvs_can_edit',{token:verified,body:{}}))throw Error('Studio access required.')
+   const changed=await request('/auth/v1/user',{method:'PUT',token:verified,body:{current_password:current,password:next}})
+   if(changed?.id!==user.id)throw Error('Password change could not be confirmed. Sign in again.')
+  }finally{
+   resetAccount()
+   if(verified)await closeSession(verified)
+  }
+  const old=token
+  locked()
+  notify('Password updated. Sign in with your new password.')
+  await closeSession(old)
+ })
+}
