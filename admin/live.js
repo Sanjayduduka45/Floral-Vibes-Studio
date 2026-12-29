@@ -37,7 +37,7 @@ export function mountFilms(section,items){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  const scenes=items.flatMap(item=>item.path===sample?
   [['Lotus',0,2.72],['Jasmine',3.55,5.42],['Varmala',6.28,8.76]].map(([name,start,end])=>({
-   ...item,start,end,title:name+' · AI concept'
+   ...item,start,end,fullTitle:item.title,title:name+' · AI concept'
   })):[item])
  const track=document.createElement('div')
  track.className='filmTrack'
@@ -48,10 +48,39 @@ export function mountFilms(section,items){
  pause.className='filmPause'
  pause.type='button'
  let stopped=reduced.matches,visible=false,hovered=false
+ const viewer=document.createElement('dialog')
+ viewer.className='filmViewer'
+ const close=document.createElement('button')
+ close.type='button'
+ close.textContent='×'
+ close.setAttribute('aria-label','Close video')
+ const player=document.createElement('video')
+ player.controls=true
+ player.playsInline=true
+ const title=document.createElement('strong')
+ title.id='filmTitle'
+ viewer.setAttribute('aria-labelledby',title.id)
+ viewer.append(title,close,player)
+ document.body.append(viewer)
+ close.onclick=()=>viewer.close()
+ viewer.onclose=()=>{
+  player.pause()
+  player.removeAttribute('src')
+  player.load()
+  sync()
+ }
+ function openFilm(item){
+  title.textContent=item.fullTitle||item.title
+  player.setAttribute('aria-label',title.textContent)
+  viewer.showModal()
+  sync()
+  player.src=mediaUrl(item.path)
+  player.play().catch(()=>{}) // Native controls remain available if playback is blocked.
+ }
  const players=[]
  const inView=new Set()
  function sync(){
-  const playing=visible&&!document.hidden&&!stopped
+  const playing=visible&&!document.hidden&&!stopped&&!viewer.open
   track.style.animationPlayState=playing&&!hovered?'running':'paused'
   pause.textContent=stopped?'Play films':'Pause films'
   for(const video of players){
@@ -75,8 +104,15 @@ export function mountFilms(section,items){
    const figure=document.createElement('figure')
    const video=document.createElement('video')
    const caption=document.createElement('figcaption')
-   video.onpointerenter=e=>{if(e.pointerType==="mouse"){hovered=true;sync()}}
-   video.onpointerleave=video.onpointercancel=e=>{if(e.pointerType==="mouse"){hovered=false;sync()}}
+   const open=document.createElement('button')
+   open.className='openFilm'
+   open.type='button'
+   open.setAttribute('aria-label','Play full video · '+item.title)
+   open.setAttribute('aria-haspopup','dialog')
+   if(copy)open.tabIndex=-1
+   open.onclick=()=>openFilm(item)
+   open.onpointerenter=e=>{if(e.pointerType==="mouse"){hovered=true;sync()}}
+   open.onpointerleave=open.onpointercancel=e=>{if(e.pointerType==="mouse"){hovered=false;sync()}}
    video.muted=true
    video.defaultMuted=true
    video.playsInline=true
@@ -92,7 +128,8 @@ export function mountFilms(section,items){
    }
    video.setAttribute('aria-label',item.title)
    caption.textContent=item.title
-   figure.append(video,caption)
+   open.append(video)
+   figure.append(open,caption)
    group.append(figure)
    players.push(video)
    observer.observe(video)

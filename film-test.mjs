@@ -6,13 +6,17 @@ class Element{
  style={setProperty(){}}
  classList={add(){}}
  paused=true
+ showModal(){this.open=true}
+ close(){this.open=false;this.onclose()}
+ removeAttribute(key){delete this[key]}
+ load(){}
  append(...nodes){this.children.push(...nodes)}
  after(button){this.button=button}
  setAttribute(name,value){this[name]=value}
  play(){this.paused=false;return Promise.resolve()}
  pause(){this.paused=true}
 }
-globalThis.document={addEventListener(){},createElement:()=>new Element()}
+globalThis.document={body:new Element(),addEventListener(){},createElement:()=>new Element()}
 globalThis.matchMedia=()=>({matches:reduced,addEventListener(){}})
 globalThis.IntersectionObserver=class{constructor(callback){observe=callback}observe(){}}
 const sample={path:'6544307a-2dc1-45e7-939c-6bda76130d18.mp4',title:'Studio'}
@@ -24,16 +28,20 @@ for(const [items,n] of [[[sample],3],[[upload,sample],4],[[upload],1]]){
  assert.equal(track.children.length,2)
  assert.equal(track.children[1]['aria-hidden'],'true')
  for(const set of track.children)assert.equal(set.children.length,n)
- const video=track.children[0].children[0].children[0]
- observe([stage,video].map(target=>({target,isIntersecting:true})))
+ const open=track.children[0].children[0].children[0]
+ const video=open.children[0]
+ const second=track.children[1].children[0].children[0].children[0]
+ const viewer=document.body.children.at(-1)
+ const [,close,full]=viewer.children
+ observe([stage,video,second].map(target=>({target,isIntersecting:true})))
  assert.equal(track.style.animationPlayState,reduced?'paused':'running')
  assert.equal(video.paused,reduced)
- video.onpointerenter({pointerType:"touch"})
+ open.onpointerenter({pointerType:"touch"})
  assert.equal(video.paused,reduced)
- video.onpointerenter({pointerType:"mouse"})
+ open.onpointerenter({pointerType:"mouse"})
  assert.equal(video.paused,reduced)
  assert.equal(track.style.animationPlayState,"paused")
- video.onpointerleave({pointerType:"mouse"})
+ open.onpointerleave({pointerType:"mouse"})
  assert.equal(video.paused,reduced)
  assert.equal(track.style.animationPlayState,reduced?"paused":"running")
  assert(video.muted&&video.playsInline)
@@ -42,11 +50,25 @@ for(const [items,n] of [[[sample],3],[[upload,sample],4],[[upload],1]]){
   video.ontimeupdate()
   assert.equal(video.currentTime,0)
  }
+ const tap=track.children[1].children.at(-1).children[0]
+ tap.onclick()
+ assert(viewer.open&&full.controls&&full.playsInline&&!full.paused)
+ assert.equal(full.src,'/api/media?file='+items.at(-1).path)
+ assert(video.paused&&second.paused)
+ assert.equal(track.style.animationPlayState,'paused')
+ close.onclick()
+ assert(!viewer.open&&full.paused&&!full.src)
+ assert.equal(video.paused,reduced)
+ assert.equal(track.style.animationPlayState,reduced?'paused':'running')
  stage.button.onclick()
- video.onpointerenter({pointerType:"mouse"})
+ open.onclick()
+ assert.equal(full.src,'/api/media?file='+items[0].path)
+ viewer.close()
+ assert.equal(video.paused,!reduced)
+ open.onpointerenter({pointerType:"mouse"})
  assert.equal(video.paused,!reduced)
  assert.equal(track.style.animationPlayState,"paused")
- video.onpointerleave({pointerType:"mouse"})
+ open.onpointerleave({pointerType:"mouse"})
  assert.equal(video.paused,!reduced)
  observe([{target:stage,isIntersecting:false}])
  assert(video.paused)
