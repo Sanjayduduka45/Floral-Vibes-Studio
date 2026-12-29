@@ -255,7 +255,7 @@ header nav a:is(:hover,:focus-visible){color:#983f58;text-decoration:underline;t
 }
 #faq::before,#faq::after{
  content:"";position:absolute;z-index:-1;pointer-events:none;
- width:min(34%,max(16%,50% - 360px));height:min(100%,640px);
+ width:min(34%,max(16%,50% - 360px));height:min(100%,clamp(370px,37vw,640px));
  background-image:url('/lotus.webp');background-repeat:no-repeat;
  background-size:auto clamp(370px,37vw,640px);mix-blend-mode:multiply;
  transform:scaleX(-1)
