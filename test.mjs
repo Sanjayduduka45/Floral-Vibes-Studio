@@ -25,7 +25,7 @@ assert.equal(after.reviews[0].body,'Lovely flowers')
 assert.equal(after.own,null)
 assert.equal((await call('/data')).own.rating,5)
 const h=fs.readFileSync('public/index.html','utf8')
-assert(!/<form|\/admin|reviewForm|enquiry\.onsubmit/.test(h))
+assert(!/<form|href=.\/admin|reviewForm|enquiry\.onsubmit/.test(h))
 for(const v of ['tel:+916351028880','wa.me/916351028880','www.instagram.com/floralvibe.studio/'])assert(h.includes(v))
 new Function(h.split('<script>')[1].split('</script>')[0])
 

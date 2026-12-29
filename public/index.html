@@ -199,6 +199,12 @@ body:has(#shortlist[open],#viewer[open]){overflow:hidden}
 @media(max-width:580px){#grid .heart{top:5px;right:5px;width:40px;height:40px}.footline div{flex-wrap:wrap;gap:12px}.tools button{padding-inline:7px;font-size:13px}#shortlist{padding-inline:17px}}
 @media(max-width:360px){header .btn{font-size:12px;padding:12px 9px}header .logo .word{width:92px}}
 @media(prefers-reduced-motion:no-preference){.heart[aria-pressed=true] svg{animation:love .32s ease-out}@keyframes love{50%{transform:scale(1.22)}}}
+
+#videos{background:#f7ede3}.films{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:22px;max-width:1180px;margin:36px auto 0}
+.films figure{margin:0;width:100%;max-width:530px;justify-self:center}
+.films video{width:100%;border-radius:18px;display:block;background:#2b101c;max-height:62vh;aspect-ratio:4/5;object-fit:contain}
+.films figcaption{text-align:left;margin-top:12px;font:22px Georgia}
+#work h2+.link{display:inline-block;margin:0 auto 18px}
 </style>
 <header><a class="logo" href="#" aria-label="Floral Vibe Studio home"><img class="bloom" src="/symbol.webp" alt=""><img class="word" src="/lettering.webp" alt="Floral Vibe Studio"></a><nav><a href="#work">Our Works</a><a href="#studio">Our Story</a><a href="#reviews">Reviews</a><a href="tel:+916351028880">Call us</a></nav><div class="headActions"><button id="openList" aria-haspopup="dialog" aria-label="Wishlist"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65"><path d="M12 21 3.8 13C-2 6 6 .1 12 6.6 18 .1 26 6 20.2 13Z"/></svg><small id="savedCount" hidden></small></button><a class=btn href="#book">Contact us</a></div></header>
 <main><img class=photo id=hero src="varmala.webp" fetchpriority="high" alt="Jasmine wedding garlands with burgundy roses and pink lotus buds on ivory silk"><div><div class=tag>Floral design · Surat</div><h1>Tradition<br><i>in bloom.</i></h1><p>Handcrafted wedding garlands, bridal flowers and home décor for celebrations in Surat.</p><div class=row><a class="btn wa" href="https://wa.me/916351028880">WhatsApp us</a><a class=link href="#work">Explore designs</a></div></div><div class=controls><button aria-label="Previous photo" onclick="slide(-1)">←</button><button aria-label="Next photo" onclick="slide(1)">→</button></div></main>
@@ -263,22 +269,32 @@ const categories=['All','Wedding garlands','Bridal flowers','Home décor','Acces
 const baseWorks=[[7498,1,'Blush & Jasmine'],[7490,2,'Crimson Bridal Set'],[7500,1,'Lotus & Pearl'],[7493,3,'Marigold Toran'],[7494,1,'Burgundy Lotus'],[7485,4,'Jewel Beading'],[7503,1,'Lotus Drops'],[7495,1,'Gold & Ruby'],[7501,1,'Lilac Garden'],[7491,2,'Rose Braid'],[7486,3,'Marigold Stairway'],[7492,4,'Wedding Keepsake'],[7502,1,'Coral Petals'],[7497,1,'Twin Lotus'],[7504,1,'Two-tone Roses'],[7496,1,'Peach & Ivory'],[7482,1,'Pink Rose'],[7505,1,'Scarlet & Peach'],[7499,2,'Rose & Jasmine'],[7483,3,'Floral Archway'],[7488,3,'Petal Borders'],[7487,3,'Kitchen Florals'],[7484,3,'Ceremony Petals']]
 
 const defaults={phone:'6351028880',address:'Shreeji Nagar-2, Mora Bhagal, Godadara, Surat, Gujarat 395012',intro:'Handcrafted wedding garlands, bridal flowers and home décor for celebrations in Surat.',about:'At Floral Vibe Studio, we make garlands for the varmala ceremony, flowers for bridal braids and marigold torans for the first steps into a new home.'}
-const file=id=>String(id).length===4?'/'+id+'.webp':'/photo/'+id
+let uploaded=new Map()
+const file=id=>uploaded.get(id)||(String(id).length===4?'/'+id+'.webp':'/photo/'+id)
 const safe=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const designs=items=>[...items.filter(w=>w.upload),...baseWorks.map(([id,category,title])=>items.find(w=>w.id==id)||{id:String(id),category,title})]
 async function post(url,x){const r=await fetch(url,{method:'POST',headers:{'X-Studio':'1'},body:x instanceof Blob?x:JSON.stringify(x)});if(!r.ok)throw Error(r.status===409?'You have already submitted a review.':'Could not save. Check your sign-in and try again.');return r.json()}
 
-const phone=defaults.phone
+
 async function start(){
 const data=await fetch('/data').then(r=>r.json()).catch(()=>({items:[],reviews:[]}))
-const cfg=data.settings||defaults
+if(document.querySelector('meta[name=studio-live]')){
+ try{
+  const live=await import('/admin/live.js').then(m=>m.liveStudio())
+  uploaded=live.urls||uploaded
+  if(live.items)data.items=live.items
+  if(live.settings)data.settings=live.settings
+ }catch{ /* The built-in gallery remains available offline. */ }
+}
+const cfg={...defaults,...data.settings}
+const phone=cfg.phone
 document.querySelector('main p').textContent=cfg.intro
 
 addressText.textContent=cfg.address
 document.querySelectorAll('a[href^="tel:"]').forEach(a=>a.href='tel:+91'+phone)
 chat.href='https://wa.me/91'+phone
 const wa=msg=>'https://wa.me/91'+phone+'?text='+encodeURIComponent(msg)
-document.querySelectorAll('.wa,#chat').forEach(a=>a.href=wa('Hello Floral Vibe Studio! Could you share availability and pricing for my event?'))
+document.querySelectorAll('a[href*="wa.me/"]').forEach(a=>a.href=wa('Hello Floral Vibe Studio! Could you share availability and pricing for my event?'))
 const works=designs(data.items).filter(x=>!x.hidden).map(x=>[x.id,x.category,x.title])
 const slides=['varmala.webp','hero.webp',...works.filter(w=>w[1]===1).slice(0,2).map(w=>file(w[0]))]
 let current=works,page=0;window.pos=0
@@ -384,9 +400,9 @@ function render(all=false){
  refreshSaved()
  more.hidden=all||current.length<=6
 }
-categories.forEach((name,i)=>{let b=document.createElement('button');b.textContent=name;b.onclick=()=>{if(b.getAttribute('aria-pressed')==='true')return;for(let t of filters.children)t.setAttribute('aria-pressed',t===b);current=works.filter(w=>!i||w[1]===i);render()};filters.append(b)})
+categories.forEach((name,i)=>{let b=document.createElement('button');b.textContent=name;b.onclick=()=>{if(b.getAttribute('aria-pressed')==='true')return;for(let t of filters.children)t.setAttribute('aria-pressed',t===b);current=works.filter(w=>!i||w[1]===i);render()};if(!i||works.some(w=>w[1]===i))filters.append(b)})
 let activeWork,viewing=current
-filters.firstChild.click();more.onclick=()=>render(true)
+filters.firstChild.click();if(!works.length)grid.textContent='New designs coming soon.';more.onclick=()=>render(true)
 window.show=function(i){
  pos=(i+viewing.length)%viewing.length
  activeWork=viewing[pos]
