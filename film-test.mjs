@@ -3,6 +3,11 @@ import {mountFilms} from './dist/site/admin/live.js'
 let observe,reduced=false
 class Element{
  children=[]
+ flow={animationName:'filmFlow',currentTime:0}
+ getAnimations(){return [this.flow]}
+ getBoundingClientRect(){return {width:this.children[0].children.length*800}}
+ setPointerCapture(id){this.captured=id}
+ addEventListener(type,fn){this['on'+type]=fn}
  style={setProperty(){}}
  classList={add(){}}
  paused=true
@@ -77,5 +82,36 @@ for(const [items,n] of [[[sample],3],[[upload,sample],4],[[upload],1]]){
  assert(video.paused)
  assert.equal(track.style.animationPlayState,'paused')
  reduced=true
+}
+{
+ const stage=new Element()
+ reduced=false
+ mountFilms({querySelector:()=>stage},[sample])
+ const [track]=stage.children
+ const open=track.children[0].children[0].children[0]
+ const viewer=document.body.children.at(-1)
+ observe([{target:stage,isIntersecting:true}])
+ const down={target:open,isPrimary:true,button:0,pointerId:1,clientX:100,clientY:50}
+ stage.onpointerdown(down)
+ stage.onpointermove({...down,clientX:200})
+ assert.equal(track.flow.currentTime,22000)
+ stage.onpointermove({...down,clientX:20})
+ assert.equal(track.flow.currentTime,1600)
+ stage.onpointerup(down)
+ open.onclick({detail:1})
+ assert(!viewer.open)
+ assert.equal(track.style.animationPlayState,'paused')
+ stage.onwheel({deltaX:60,deltaY:4,preventDefault(){}})
+ assert.equal(track.flow.currentTime,2800)
+ stage.onwheel({deltaX:-60,deltaY:1,preventDefault(){}})
+ stage.onwheel({deltaX:3,deltaY:90})
+ assert.equal(track.flow.currentTime,1600)
+ await new Promise(resolve=>setTimeout(resolve,1500))
+ assert.equal(track.style.animationPlayState,'running')
+ stage.onpointerdown(down)
+ stage.onpointermove({...down,clientX:103})
+ stage.onpointerup(down)
+ open.onclick({detail:1})
+ assert(viewer.open)
 }
 console.log('Continuous film strip, scene loop, reduced motion and pause passed')

@@ -90,9 +90,10 @@ export function mountFilms(section,items,phone='6351028880'){
  }
  const players=[]
  const inView=new Set()
+ let drag=null, resumeTimer, manual=false, suppressClick=false
  function sync(){
   const playing=visible&&!document.hidden&&!stopped&&!viewer.open
-  track.style.animationPlayState=playing&&!hovered?'running':'paused'
+  track.style.animationPlayState=playing&&!hovered&&!manual?'running':'paused'
   pause.textContent=stopped?'Play films':'Pause films'
   for(const video of players){
    if(!playing||!inView.has(video)){if(!video.paused)video.pause();continue}
@@ -121,7 +122,7 @@ export function mountFilms(section,items,phone='6351028880'){
    open.setAttribute('aria-label','Play full video · '+item.title)
    open.setAttribute('aria-haspopup','dialog')
    if(copy)open.tabIndex=-1
-   open.onclick=()=>openFilm(item)
+   open.onclick=e=>{if(!suppressClick||e?.detail===0)openFilm(item)}
    open.onpointerenter=e=>{if(e.pointerType==="mouse"){hovered=true;sync()}}
    open.onpointerleave=open.onpointercancel=e=>{if(e.pointerType==="mouse"){hovered=false;sync()}}
    video.muted=true
@@ -147,7 +148,58 @@ export function mountFilms(section,items,phone='6351028880'){
   }
   track.append(group)
  }
- track.style.animationDuration=(scenes.length*8)+'s'
+ const period=scenes.length*8000
+ track.style.animationDuration=period+'ms'
+ // Seek the same looping animation so autoplay resumes at the dragged position.
+ function moveBy(px){
+  const width=track.getBoundingClientRect().width/2
+  const flow=track.getAnimations().find(a=>a.animationName==='filmFlow')
+  if(!width||!flow)return
+  flow.currentTime=((flow.currentTime+px*period/width)%period+period)%period
+ }
+ function hold(){
+  clearTimeout(resumeTimer)
+  if(!manual){manual=true;sync()}
+ }
+ function resume(){
+  resumeTimer=setTimeout(()=>{manual=false;sync()},1400)
+ }
+ stage.style.touchAction='pan-y pinch-zoom'
+ stage.style.userSelect='none'
+ stage.style.webkitUserSelect='none'
+ stage.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0||viewer.open)return
+  suppressClick=false
+  e.target.setPointerCapture(e.pointerId)
+  drag={target:e.target,id:e.pointerId,x:e.clientX,y:e.clientY}
+  hold()
+ }
+ stage.onpointermove=e=>{
+  if(e.pointerId!==drag?.id)return
+  const dx=drag.x-e.clientX
+  if(!suppressClick){
+   if(Math.abs(dx)<7||Math.abs(dx)<=Math.abs(drag.y-e.clientY))return
+   suppressClick=true
+   drag.target.style.cursor="grabbing"
+  }
+  moveBy(dx)
+  drag.x=e.clientX
+ }
+ stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=e=>{
+  if(e.pointerId!==drag?.id)return
+  drag.target.style.cursor=""
+  drag=null
+  resume()
+ }
+ stage.addEventListener('wheel',e=>{
+  if(e.ctrlKey||viewer.open||drag)return
+  const dx=e.deltaX||(e.shiftKey?e.deltaY:0)
+  if(!dx||(!e.shiftKey&&Math.abs(dx)<Math.abs(e.deltaY)))return
+  e.preventDefault()
+  hold()
+  moveBy(dx*(e.deltaMode===1?16:e.deltaMode===2?stage.clientWidth:1))
+  resume()
+ },{passive:false})
  pause.onclick=()=>{stopped=!stopped;sync()}
  stage.after(pause)
  document.addEventListener('visibilitychange',sync)
