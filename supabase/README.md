@@ -18,4 +18,4 @@ values (lower('editor@example.com')) on conflict do nothing;
 
 ## Media and access
 
-Use only media cleared for public display. The media endpoint checks access for each request. Previously downloaded copies and originals in the public Git repository remain accessible. Uploaded media can be permanently deleted. Built-in designs can be hidden and restored. To revoke editing, remove the email from the private staff list and revoke the user's sessions in Supabase. Each page load requires a fresh sign-in. Videos play on demand.
+Use only media cleared for public display. The media endpoint checks access for each request. Previously downloaded copies and originals in the public Git repository remain accessible. Uploaded media can be permanently deleted. Built-in designs can be hidden and restored. To revoke editing, remove the email from the private staff list and revoke the user's sessions in Supabase. A refresh token in session storage restores access on reload after a fresh staff check. Sign out on shared devices. Videos play on demand.

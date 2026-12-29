@@ -3,6 +3,32 @@ import {catalog,defaults,categories} from './catalog.js'
 const $=id=>document.getElementById(id)
 const login=$('login'),content=$('content'),upload=$('upload'),file=upload.elements.file
 let user,token,media=[],tab='content',timer,previewUrl,busy=false
+const sessionKey='floral-studio-session'
+let refreshToken,expiresAt=0
+function readSession(){
+ try{return sessionStorage.getItem(sessionKey)}catch{return null}
+}
+function acceptSession(result){
+ if(!result?.access_token||!result.user?.id)throw Error('Invalid session. Please sign in again.')
+ token=result.access_token
+ user=result.user
+ refreshToken=result.refresh_token
+ expiresAt=result.expires_at*1000||Date.now()+(result.expires_in||3600)*1000
+ try{
+  if(refreshToken)sessionStorage.setItem(sessionKey,refreshToken)
+  else sessionStorage.removeItem(sessionKey)
+ }catch{ /* Private browsing may disable tab storage. */ }
+}
+async function renew(value){
+ try{
+  const result=await request('/auth/v1/token?grant_type=refresh_token',{body:{refresh_token:value}})
+  if(user&&user.id!==result.user?.id)throw Object.assign(Error('Account changed.'),{status:401})
+  acceptSession(result)
+ }catch(error){
+  if(error.status===400)error.status=401
+  throw error
+ }
+}
 function notify(message){
  clearTimeout(timer)
  $('status').textContent=message
@@ -22,6 +48,9 @@ function resetAccount(){
 }
 $('show').onchange=()=>account.querySelectorAll('[autocomplete]').forEach(field=>field.type=$('show').checked?'text':'password')
 function locked(){
+ refreshToken=null
+ expiresAt=0
+ try{sessionStorage.removeItem(sessionKey)}catch{}
  resetAccount()
  user=null
  $('identity').textContent=''
@@ -42,7 +71,10 @@ async function run(action){
  $('dashboard').inert=true
  login.inert=true
  notify('Working…')
- try{await action()}catch(err){
+ try{
+  if(action!==logout&&refreshToken&&expiresAt<Date.now()+90000)await renew(refreshToken)
+  await action()
+ }catch(err){
   if(err.status===401||err.status===403){locked();notify('Sign in again with an approved studio account.')}
   else notify(err.message)
  }finally{busy=false;$('exit').disabled=false;login.inert=$('dashboard').inert=false}
@@ -215,8 +247,11 @@ login.onsubmit=e=>{
  run(async()=>{
   const result=await request('/auth/v1/token?grant_type=password',{body:Object.fromEntries(new FormData(login))})
   login.reset()
-  token=result.access_token
-  user=result.user
+  acceptSession(result)
+  await openDashboard()
+ })
+}
+async function openDashboard(){
   $('identity').textContent=user.email
   if(!await request('/rest/v1/rpc/fvs_can_edit',{token,body:{}})){
    await logout()
@@ -233,10 +268,12 @@ login.onsubmit=e=>{
   tab=null
   selectTab('content')
   notify('')
- })
 }
 async function logout(){
- try{await request('/auth/v1/logout?scope=local',{token,method:'POST'})}finally{locked();notify('Signed out.')}
+ const previous=token
+ locked()
+ await request('/auth/v1/logout?scope=local',{token:previous,method:'POST'})
+ notify('Signed out.')
 }
 $('exit').onclick=()=>run(logout)
 content.onsubmit=e=>{
@@ -290,5 +327,16 @@ account.onsubmit=e=>{
   locked()
   notify('Password updated. Sign in with your new password.')
   await closeSession(old)
+ })
+}
+
+const savedSession=readSession()
+if(configured&&savedSession){
+ login.hidden=true
+ run(async()=>{
+  try{
+   await renew(savedSession)
+   await openDashboard()
+  }finally{login.hidden=false}
  })
 }
