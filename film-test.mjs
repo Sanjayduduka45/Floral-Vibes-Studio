@@ -16,6 +16,7 @@ class Element{
  play(){this.paused=false;return Promise.resolve()}
  pause(){this.paused=true}
 }
+globalThis.location={origin:'https://example.com'}
 globalThis.document={body:new Element(),addEventListener(){},createElement:()=>new Element()}
 globalThis.matchMedia=()=>({matches:reduced,addEventListener(){}})
 globalThis.IntersectionObserver=class{constructor(callback){observe=callback}observe(){}}
@@ -32,7 +33,7 @@ for(const [items,n] of [[[sample],3],[[upload,sample],4],[[upload],1]]){
  const video=open.children[0]
  const second=track.children[1].children[0].children[0].children[0]
  const viewer=document.body.children.at(-1)
- const [,close,full]=viewer.children
+ const [close,full,title,enquire]=viewer.children
  observe([stage,video,second].map(target=>({target,isIntersecting:true})))
  assert.equal(track.style.animationPlayState,reduced?'paused':'running')
  assert.equal(video.paused,reduced)
@@ -52,6 +53,8 @@ for(const [items,n] of [[[sample],3],[[upload,sample],4],[[upload],1]]){
  }
  const tap=track.children[1].children.at(-1).children[0]
  tap.onclick()
+ assert.equal(title.textContent,items.at(-1).title)
+ assert(decodeURIComponent(enquire.href).includes('https://example.com/#videos'))
  assert(viewer.open&&full.controls&&full.playsInline&&!full.paused)
  assert.equal(full.src,'/api/media?file='+items.at(-1).path)
  assert(video.paused&&second.paused)

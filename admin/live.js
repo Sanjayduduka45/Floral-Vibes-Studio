@@ -13,7 +13,7 @@ export async function liveStudio(){
    section.id='videos'
    section.innerHTML='<div class="tag">Studio films</div><h2>Flowers in <i>motion</i></h2><div class="films"></div>'
    document.querySelector('#work').after(section)
-   mountFilms(section,videos)
+   mountFilms(section,videos,settings?.phone)
    const menuLink=document.querySelector('header nav a[href="#videos"]')
    if(menuLink)menuLink.hidden=false
    const a=document.createElement('a')
@@ -32,7 +32,7 @@ export async function liveStudio(){
  }catch(error){console.warn('Using bundled studio collection.',error.message);return {}}
 }
 const sample='6544307a-2dc1-45e7-939c-6bda76130d18.mp4'
-export function mountFilms(section,items){
+export function mountFilms(section,items,phone='6351028880'){
  const stage=section.querySelector('.films')
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  const scenes=items.flatMap(item=>item.path===sample?
@@ -60,9 +60,19 @@ export function mountFilms(section,items){
  const title=document.createElement('strong')
  title.id='filmTitle'
  viewer.setAttribute('aria-labelledby',title.id)
- viewer.append(title,close,player)
+ const enquire=document.createElement('a')
+ enquire.className='btn'
+ enquire.textContent='WhatsApp this design'
+ enquire.target='_blank'
+ enquire.rel='noopener noreferrer'
+ viewer.append(close,player,title,enquire)
  document.body.append(viewer)
  close.onclick=()=>viewer.close()
+ viewer.onclick=event=>{
+  if(event.target!==viewer)return
+  const rect=viewer.getBoundingClientRect()
+  if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)viewer.close()
+ }
  viewer.onclose=()=>{
   player.pause()
   player.removeAttribute('src')
@@ -72,6 +82,7 @@ export function mountFilms(section,items){
  function openFilm(item){
   title.textContent=item.fullTitle||item.title
   player.setAttribute('aria-label',title.textContent)
+  enquire.href='https://wa.me/91'+phone+'?text='+encodeURIComponent('Hello Floral Vibe Studio! Could you share pricing and availability for the design in “'+item.title+'”? '+location.origin+'/#videos')
   viewer.showModal()
   sync()
   player.src=mediaUrl(item.path)
