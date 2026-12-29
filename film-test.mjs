@@ -28,6 +28,14 @@ for(const [items,n] of [[[sample],3],[[upload,sample],4],[[upload],1]]){
  observe([stage,video].map(target=>({target,isIntersecting:true})))
  assert.equal(track.style.animationPlayState,reduced?'paused':'running')
  assert.equal(video.paused,reduced)
+ video.onpointerenter({pointerType:"touch"})
+ assert.equal(video.paused,reduced)
+ video.onpointerenter({pointerType:"mouse"})
+ assert(video.paused)
+ assert.equal(track.style.animationPlayState,"paused")
+ video.onpointerleave({pointerType:"mouse"})
+ assert.equal(video.paused,reduced)
+ assert.equal(track.style.animationPlayState,reduced?"paused":"running")
  assert(video.muted&&video.playsInline)
  if(items[0]===sample){
   video.currentTime=2.9
@@ -35,6 +43,8 @@ for(const [items,n] of [[[sample],3],[[upload,sample],4],[[upload],1]]){
   assert.equal(video.currentTime,0)
  }
  stage.button.onclick()
+ video.onpointerenter({pointerType:"mouse"})
+ video.onpointerleave({pointerType:"mouse"})
  assert.equal(video.paused,!reduced)
  observe([{target:stage,isIntersecting:false}])
  assert(video.paused)

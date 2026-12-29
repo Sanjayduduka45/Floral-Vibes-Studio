@@ -47,11 +47,11 @@ export function mountFilms(section,items){
  const pause=document.createElement('button')
  pause.className='filmPause'
  pause.type='button'
- let stopped=reduced.matches,visible=false
+ let stopped=reduced.matches,visible=false,hovered=false
  const players=[]
  const inView=new Set()
  function sync(){
-  const moving=visible&&!document.hidden&&!stopped
+  const moving=visible&&!document.hidden&&!stopped&&!hovered
   track.style.animationPlayState=moving?'running':'paused'
   pause.textContent=stopped?'Play films':'Pause films'
   for(const video of players){
@@ -75,6 +75,8 @@ export function mountFilms(section,items){
    const figure=document.createElement('figure')
    const video=document.createElement('video')
    const caption=document.createElement('figcaption')
+   video.onpointerenter=e=>{if(e.pointerType==="mouse"){hovered=true;sync()}}
+   video.onpointerleave=video.onpointercancel=e=>{if(e.pointerType==="mouse"){hovered=false;sync()}}
    video.muted=true
    video.defaultMuted=true
    video.playsInline=true
