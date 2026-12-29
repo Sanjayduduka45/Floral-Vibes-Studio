@@ -246,6 +246,46 @@ header nav a:is(:hover,:focus-visible){color:#983f58;text-decoration:underline;t
 }
 @media(max-width:760px){header nav a[href^="tel:"]{display:none}}
 #videos{background:#f7ede3;padding-inline:0}
+#work:has(+ #videos){padding-bottom:35px}
+#videos{padding-top:35px}
+#faq{
+ position:relative;isolation:isolate;
+ background:linear-gradient(115deg,#f9ecdc,#fffaf3 35%,#fffaf3 65%,#fae9df);
+ border-bottom:1px solid #c19a6559
+}
+#faq::before,#faq::after{
+ content:"";position:absolute;z-index:-1;pointer-events:none;
+ width:min(34%,max(16%,50% - 360px));height:min(100%,640px);
+ background-image:url('/lotus.webp');background-repeat:no-repeat;
+ background-size:auto clamp(370px,37vw,640px);mix-blend-mode:multiply;
+ transform:scaleX(-1)
+}
+#faq::before{
+ top:0;left:0;background-position:right top;
+ mask-image:radial-gradient(ellipse 100% 96% at right top,#000 28%,transparent 100%)
+}
+#faq::after{
+ bottom:0;right:0;background-position:left bottom;
+ mask-image:radial-gradient(ellipse 100% 94% at left bottom,#000 32%,transparent 100%)
+}
+#faq summary:after{
+ flex:none;display:grid;place-items:center;width:32px;height:32px;
+ border:1px solid #b6766859;border-radius:50%;line-height:1
+}
+#faq details[open] summary:after,#faq summary:hover:after{background:#762940;color:#fffaf3}
+@media(max-width:1050px){
+ #faq::before,#faq::after{width:24%;height:240px;background-size:auto 275px}
+ #faq{padding-bottom:100px}
+}
+@media(max-width:760px){
+ #work:has(+ #videos){padding-bottom:20px}
+ #videos{padding-top:20px}
+ #faq{padding:54px 6% 94px}
+ #faq h2{font-size:clamp(32px,9vw,44px);margin:15px auto 20px}
+ #faq::before,#faq::after{height:115px;width:min(35%,160px);background-size:auto 152px}
+ #faq summary{padding:17px 0;font-size:18px;gap:10px}
+ #faq summary:after{width:28px;height:28px;font-size:21px}
+}
 #videos h2{padding-inline:4%;margin:0 auto;font-size:clamp(40px,min(12vw,5.5vw + 22px),86px);letter-spacing:-.045em;line-height:1.08}
 #videos h2::before{content:"";display:block;width:144px;height:30px;margin:0 auto 12px;background:url('/symbol.webp') center/contain no-repeat,linear-gradient(90deg,transparent,#bd915c 29%,transparent 29% 71%,#bd915c 71%,transparent) center/100% 1px no-repeat}
 .films{--space:clamp(12px,1.6vw,26px);overflow:hidden;margin:34px auto 0;max-width:1420px;mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
