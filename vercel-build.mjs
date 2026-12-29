@@ -19,3 +19,4 @@ const catalog=html.match(/^const baseWorks=(.*)$/m)[1]
 const categories=html.match(/^const categories=(.*)$/m)[1]
 const defaults={intro:html.match(/<main>.*?<p>(.*?)<\/p>/)[1],story:html.match(/class="story".*?<\/p><p>(.*?)<\/p>/)[1],booking:html.match(/<section id=book>.*?<p>(.*?)<\/p>/)[1],phone:html.match(/defaults=\{phone:'(\d+)'/)[1],instagram:'floralvibe.studio'}
 fs.writeFileSync(output+'/admin/catalog.js','export const catalog='+catalog+',categories='+categories+',defaults='+JSON.stringify(defaults)+',reviews='+JSON.stringify(initialReviews))
+if(url)for(const file of fs.readdirSync(output))if(/^\d{4}\.webp$/.test(file))fs.unlinkSync(output+'/'+file)

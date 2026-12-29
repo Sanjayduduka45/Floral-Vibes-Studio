@@ -1,6 +1,6 @@
 import {url,key} from './config.js'
 export const configured=Boolean(url&&key)
-export const mediaUrl=path=>url+'/storage/v1/object/public/studio-gallery/'+encodeURIComponent(path)
+export const mediaUrl=path=>'/api/media?file='+encodeURIComponent(path)
 export async function request(path,{token,body,method=body?'POST':'GET',headers={},signal}={}){
  const file=typeof File!=='undefined'&&body instanceof File
  const response=await fetch(url+path,{method,signal,cache:'no-store',

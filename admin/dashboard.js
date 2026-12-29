@@ -1,5 +1,5 @@
 import {configured,request,readStudio,mediaUrl} from './client.js'
-import {catalog,defaults,categories,reviews} from './catalog.js'
+import {catalog,defaults,categories} from './catalog.js'
 const $=id=>document.getElementById(id)
 const login=$('login'),content=$('content'),upload=$('upload'),file=upload.elements.file
 let token,media=[],tab='content',timer,previewUrl,busy=false
@@ -9,7 +9,17 @@ function notify(message){
  $('status').hidden=!message
  timer=setTimeout(()=>$('status').hidden=true,6500)
 }
+let previews=[]
+function release(){
+ previews.forEach(url=>URL.revokeObjectURL(url))
+ previews=[]
+ $('cards').replaceChildren()
+}
 function locked(){
+ release()
+ clearPreview()
+ $('quotes').replaceChildren()
+ media=[]
  token=null
  $('gate').hidden=false
  $('exit').hidden=$('dashboard').hidden=true
@@ -79,13 +89,31 @@ async function save(table,body){
 function draw(){
  const list=media.filter(m=>m.kind===tab&&m.title.toLowerCase().includes($('search').value.toLowerCase()))
  $('total').textContent=(tab==='photo'?'Photos':'Videos')+' ('+list.length+')'
- $('cards').replaceChildren()
+ release()
  if(!list.length)$('cards').textContent='No matching designs.'
  for(const m of list){
   const card=document.createElement('form')
   card.className='card'
   card.innerHTML='<label>Title<input name="title" required maxlength="70"></label><label>Category<select name="category"></select></label><div class="actions"><button class="primary">Save</button><button type="button"></button></div>'
-  card.prepend(preview(tab,m.path?mediaUrl(m.path):'/'+m.id+'.webp'))
+  const src=mediaUrl(m.path||m.id+'.webp')
+  const show=()=>{
+   const existing=card.querySelector('img,video,.private')
+   existing?.remove()
+   if(!m.hidden){card.prepend(preview(m.kind,src));return}
+   const button=document.createElement('button')
+   button.type='button'
+   button.className='private'
+   button.textContent='Preview hidden '+m.kind
+   card.prepend(button)
+   button.onclick=()=>run(async()=>{
+    const response=await fetch(src,{cache:'no-store',headers:{Authorization:'Bearer '+token}})
+    if(!response.ok)throw Error('Preview unavailable.')
+    const link=URL.createObjectURL(await response.blob())
+    previews.push(link)
+    button.replaceWith(preview(m.kind,link))
+   })
+  }
+  show()
   card.elements.title.value=m.title
   options(card.elements.category,m.category)
   const toggle=card.querySelector('[type=button]')
@@ -94,6 +122,7 @@ function draw(){
    const {created_at,...item}=m
    const updated=await save('fvs_media',{...item,...change})
    Object.assign(m,updated)
+   show()
    toggle.textContent=m.hidden?'Publish':'Hide'
    notify('Library updated.')
   }
@@ -104,17 +133,58 @@ function draw(){
    if(!title)return notify('Enter a title.')
    run(()=>write({title,category:Number(card.elements.category.value)}))
   }
+  if(m.path){
+   const del=document.createElement('button')
+   del.type='button'
+   del.textContent='Delete'
+   del.onclick=()=>confirm('Permanently delete '+m.title+' and its uploaded file?')&&run(async()=>{
+    await remove('fvs_media',m.id)
+    media=media.filter(item=>item!==m)
+    draw()
+    try{
+     const files=await request('/storage/v1/object/studio-gallery',{token,method:'DELETE',body:{prefixes:[m.path]}})
+     if(!files?.length)throw Error()
+     notify('File deleted.')
+    }catch{notify('Removed from site. Check private storage for the remaining file.')}
+   })
+   card.querySelector('.actions').append(del)
+  }
   $('cards').append(card)
  }
 }
 $('search').oninput=draw
-for(const r of reviews){
- const article=document.createElement('article'),name=document.createElement('strong'),p=document.createElement('p')
- name.textContent=r.name+' · '+r.rating+'/5'
- p.textContent=r.body||'Rating only'
- article.append(name,p)
- $('quotes').append(article)
+async function remove(table,id){
+ const result=await request('/rest/v1/'+table+'?id=eq.'+encodeURIComponent(id),{token,method:'DELETE',headers:{Prefer:'return=representation'}})
+ if(!result?.length)throw Error('No change confirmed. Refresh and try again.')
 }
+$('resetWebsite').onclick=()=>confirm('Restore the original text and contact details?')&&run(async()=>{
+ await save('fvs_content',{id:'home',...defaults})
+ for(const key of Object.keys(defaults))content.elements[key].value=defaults[key]
+ notify('Website defaults restored.')
+})
+function reviewCard(r){
+ const form=document.createElement('form')
+ form.className='box'
+ form.innerHTML='<label>Customer name<input name="name" required maxlength="90"></label><label>Rating<input type="number" min="1" max="5" required name="rating"></label><label>Source<select name="source"><option>Customer</option><option>Google</option></select></label><label>Review<textarea name="body" rows="4" maxlength="600"></textarea></label><div class="actions"><button class="primary">Save</button><button type="button"></button></div>'
+ for(const key of ['name','rating','body','source'])form.elements.namedItem(key).value=r[key]
+ const del=form.querySelector('button[type=button]')
+ del.textContent=r.id?'Delete':'Cancel'
+ del.onclick=()=>{
+  if(!r.id)return form.remove()
+  if(confirm('Remove this review from the website?'))run(async()=>{await remove('fvs_reviews',r.id);form.remove();notify('Review removed.')})
+ }
+ form.onsubmit=e=>{
+  e.preventDefault()
+  const values=Object.fromEntries(new FormData(form))
+  run(async()=>{
+   r=await save('fvs_reviews',{...values,id:r.id||crypto.randomUUID(),rating:Number(values.rating)})
+   del.textContent='Delete'
+   notify('Review saved.')
+  })
+ }
+ return form
+}
+$('addReview').onclick=()=>$('quotes').prepend(reviewCard({name:'',rating:5,source:'Customer',body:''}))
 login.onsubmit=e=>{
  e.preventDefault()
  run(async()=>{
@@ -126,6 +196,8 @@ login.onsubmit=e=>{
    throw Error('This account does not have studio access.')
   }
   const studio=await readStudio(token)
+  const featured=await request('/rest/v1/fvs_reviews?select=*&order=created_at.desc,id.asc',{token})
+  $('quotes').replaceChildren(...featured.map(reviewCard))
   const values=studio.settings||defaults
   for(const key of Object.keys(defaults))content.elements[key].value=values[key]
   media=[...studio.media.filter(m=>m.path),...catalog.map(([id,category,title])=>studio.media.find(m=>m.id===String(id))||{id:String(id),category,title,kind:'photo',path:null,hidden:false})]
@@ -154,7 +226,7 @@ upload.onsubmit=e=>{
  if(!title)return notify('Enter a title.')
  run(async()=>{
   const id=crypto.randomUUID(),path=id+'.'+formats[f.type],endpoint='/storage/v1/object/studio-gallery/'
-  await request(endpoint+path,{token,body:f})
+  await request(endpoint+path,{token,body:f,headers:{'cache-control':'max-age=0'}})
   try{media.unshift(await save('fvs_media',{id,title,category,kind:tab,path,hidden:false}))}
   catch(err){await request(endpoint.slice(0,-1),{token,method:'DELETE',body:{prefixes:[path]}}).catch(()=>{});throw err}
   clearPreview();upload.reset();$('search').value='';draw();notify('Published to the website.')

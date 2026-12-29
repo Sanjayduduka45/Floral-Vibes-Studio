@@ -48,11 +48,14 @@ create policy fvs_home_staff on public.fvs_content for all to authenticated usin
 create policy fvs_media_staff on public.fvs_media for all to authenticated using((select studio_private.fvs_can_edit())) with check((select studio_private.fvs_can_edit()));
 
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
- values('studio-gallery','studio-gallery',true,50000000,array['image/jpeg','image/png','image/webp','video/mp4','video/webm']);
+ values('studio-gallery','studio-gallery',false,50000000,array['image/jpeg','image/png','image/webp','video/mp4','video/webm']);
 create policy fvs_upload on storage.objects for insert to authenticated
  with check(bucket_id='studio-gallery' and name ~ '^[a-f0-9-]{36}[.](jpg|png|webp|mp4|webm)$' and (select studio_private.fvs_can_edit()));
 create policy fvs_staff_files on storage.objects for select to authenticated
- using(bucket_id='studio-gallery' and (select studio_private.fvs_can_edit()));
+ using(bucket_id='studio-gallery' and storage.allow_only_operation('storage.object.get_authenticated') and (select studio_private.fvs_can_edit()));
 create policy fvs_cleanup on storage.objects for delete to authenticated
  using(bucket_id='studio-gallery' and (select studio_private.fvs_can_edit()) and not exists
  (select 1 from public.fvs_media m where m.path=storage.objects.name));
+create policy fvs_visible_download on storage.objects for select to anon,authenticated
+ using(bucket_id='studio-gallery' and storage.allow_only_operation('storage.object.get_authenticated')
+ and exists(select 1 from public.fvs_media m where m.path=storage.objects.name and not m.hidden));

@@ -1,8 +1,10 @@
-import {configured,mediaUrl,readStudio} from './client.js'
+import {configured,mediaUrl,readStudio,request} from './client.js'
 export async function liveStudio(){
  if(!configured)return {}
  try{
-  const {settings,media}=await readStudio(null,AbortSignal.timeout(4500))
+  const signal=AbortSignal.timeout(4500)
+  const [{settings,media},reviews]=await Promise.all([readStudio(null,signal),request('/rest/v1/fvs_reviews?select=*&order=created_at.desc,id.asc',{signal}).catch(()=>null)])
+  if(media.some(m=>m.id==='7503'&&m.hidden))document.querySelector('.arch img').src='/varmala.webp'
   const photos=media.filter(m=>m.kind==='photo')
   const urls=new Map(photos.filter(m=>m.path).map(m=>[m.id,mediaUrl(m.path)]))
   const videos=media.filter(m=>m.kind==='video'&&!m.hidden)
@@ -35,6 +37,6 @@ export async function liveStudio(){
    document.querySelector('#contactNo').textContent='+91 '+settings.phone.replace(/(....)(...)(...)/,'$1 $2 $3')
    for(const a of document.querySelectorAll('a[href*="instagram.com/"]'))a.href='https://www.instagram.com/'+encodeURIComponent(settings.instagram)+'/'
   }
-  return {settings,urls,items:photos.map(m=>({...m,upload:!!m.path}))}
+  return {settings,reviews,urls,items:photos.map(m=>({...m,upload:!!m.path}))}
  }catch(error){console.warn('Using bundled studio collection.',error.message);return {}}
 }
