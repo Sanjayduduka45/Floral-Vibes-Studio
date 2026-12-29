@@ -26,6 +26,8 @@ export async function liveStudio(){
     section.lastChild.append(figure)
    }
    document.querySelector('#work').after(section)
+   const menuLink=document.querySelector('header nav a[href="#videos"]')
+   if(menuLink)menuLink.hidden=false
    const a=document.createElement('a')
    a.href='#videos'
    a.textContent='Watch videos'
