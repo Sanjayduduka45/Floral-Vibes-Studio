@@ -42,3 +42,43 @@ assert.equal((await call('/review',{rating:4,body:'Lovely flowers'})).name,'Priy
 assert.equal((await call('/review',{rating:4,name:'Ana',body:'Lovely flowers'})).name,'Ana')
 assert.equal((await call('/review',{rating:4,name:' ',body:'Lovely flowers'})).name,'Studio guest')
 console.log('Passed')
+
+// Simulate mobile reload, a resumed tab, a fresh link and returning from an enquiry.
+const entry=h.split('<script data-mobile-entry>')[1].split('</script>')[0]
+function mobilePage(type,hash,mobile=true){
+ const events={}
+ const win={addEventListener:(key,fn)=>events[key]=fn,scrollTo:options=>win.top=options.top,top:900}
+ const doc={addEventListener:win.addEventListener,querySelector:()=>doc.modal}
+ const loc={pathname:'/',search:'?from=studio',hash,origin}
+ const hist={scrollRestoration:'auto',replaceState:(_,unused,path)=>{assert.equal(path,'/?from=studio');loc.hash=''}}
+ const perf={getEntriesByType:()=>[{type}]}
+ new Function('window','document','location','history','performance','matchMedia',entry)(win,doc,loc,hist,perf,()=>({matches:mobile}))
+ events.pageshow?.({persisted:false})
+ function resume(){
+  doc.hidden=true
+  events.visibilitychange()
+  doc.hidden=false
+  events.visibilitychange()
+ }
+ return {win,events,doc,loc,hist,resume}
+}
+assert.equal(mobilePage('reload','#book').win.top,0)
+assert.equal(mobilePage('navigate','').hist.scrollRestoration,'manual')
+assert.equal(mobilePage('reload','#book',false).win.top,900)
+assert.equal(mobilePage('navigate','#design-7494').loc.hash,'#design-7494')
+const direct=mobilePage('navigate','#videos')
+assert.equal(direct.win.top,900)
+direct.resume()
+assert.equal(direct.win.top,0)
+assert.equal(direct.loc.hash,'')
+const enquiry=mobilePage('navigate','#book')
+enquiry.events.click({target:{closest:()=>({origin:'https://wa.me'})}})
+enquiry.resume()
+assert.equal(enquiry.win.top,900)
+enquiry.doc.modal=true
+enquiry.resume()
+assert.equal(enquiry.win.top,900)
+enquiry.doc.modal=false
+enquiry.events.pageshow({persisted:true})
+assert.equal(enquiry.win.top,0)
+console.log('Mobile entry and resume checks passed')

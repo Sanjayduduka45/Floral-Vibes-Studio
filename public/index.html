@@ -1,4 +1,38 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Floral Vibe Studio | Wedding garlands & floral décor in Surat</title><link rel="icon" type="image/webp" href="/symbol.webp">
+<script data-mobile-entry>
+(()=>{
+ const mobile=matchMedia('(pointer: coarse), (max-width: 760px)')
+ if(!mobile.matches)return
+ if('scrollRestoration' in history)history.scrollRestoration='manual'
+ const section=/^#(work|videos|studio|reviews|book|faq)$/
+ function home(){
+  if(document.querySelector('dialog[open]'))return
+  if(section.test(location.hash))history.replaceState(history.state,'',location.pathname+location.search)
+  if(!location.hash)window.scrollTo({top:0,left:0,behavior:'instant'})
+ }
+ // A fresh shared link should still open its section. A restored tab starts at the hero.
+ const navigation=performance.getEntriesByType('navigation')[0]
+ if(navigation?.type==='reload'||navigation?.type==='back_forward')home()
+ let outgoingUntil=0,backgrounded=false,keepPlace=false
+ document.addEventListener('click',event=>{
+  const link=event.target.closest('a[href]')
+  outgoingUntil=link&&link.origin!==location.origin?Date.now()+5000:0
+ },true)
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){
+   backgrounded=true
+   keepPlace=Date.now()<outgoingUntil
+   outgoingUntil=0
+  }else if(backgrounded){
+   backgrounded=false
+   if(!keepPlace)home()
+  }
+ })
+ window.addEventListener('pageshow',event=>{
+  if(event.persisted && !keepPlace)home()
+ })
+})()
+</script>
 <style>
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#fffbf6;color:#532034;font:15px Arial,sans-serif}a,button{color:inherit;text-decoration:none;cursor:pointer;font:inherit;border:none;background:none;padding:0}header,nav,.row,.logo,footer{display:flex;align-items:center;gap:2.6vw}header,footer{padding:19px 6%;justify-content:space-between;border-bottom:1px solid #63243a24}header{position:sticky;top:0;background:#fffbf6f7;z-index:3;font-size:14px}.logo{font:26px Georgia;gap:10px;letter-spacing:-1px}.logo small{display:block;text-align:center;font:10px Arial;letter-spacing:6px;margin:4px 0 0 6px}.btn{display:inline-block;background:#682038;color:white;padding:16px 23px;border-radius:30px;font:14px Arial}.btn:hover{background:#922e4e}nav a:hover,.link{border-bottom:1px solid;padding-block:6px}
 main{position:relative;isolation:isolate;overflow:hidden;background:#f7efe5;display:flex;align-items:center;min-height:clamp(540px,46vw,790px);padding:6% 8%}.photo{position:absolute;inset:0 0 0 auto;width:55%;height:100%;object-fit:cover;mask-image:linear-gradient(90deg,transparent,#000 26%);z-index:-1}h1,h2{font:normal clamp(72px,7.7vw,140px)/.95 Georgia;letter-spacing:-.055em;margin:25px 0}i{color:#983f58}p{color:#624f4c;line-height:1.7;font-size:16px;max-width:390px;margin:0 0 30px}.tag{font:11px Arial;letter-spacing:2.8px;text-transform:uppercase;color:#865834}.tag:before{content:"";display:inline-block;width:38px;border-top:1px solid;vertical-align:middle;margin-right:12px}.controls{position:absolute;bottom:26px;right:5%;display:flex;gap:9px}.controls button,dialog button{background:#fffaf1;border-radius:50%;width:44px;height:44px;font-size:21px}section{padding:70px 7%;scroll-margin-top:75px;text-align:center}h2{font-size:clamp(42px,4.5vw,82px);margin:15px 0 30px}#filters{display:flex;gap:12px 26px;justify-content:center;flex-wrap:wrap;margin-bottom:32px;font-size:14px}#filters button{padding-bottom:6px;border-bottom:1px solid transparent}#filters [aria-pressed=true]{border-color:currentColor;color:#982745}#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:32px 22px}#grid button{text-align:left;font:22px Georgia}#grid span{display:block;overflow:hidden;margin-bottom:12px;background:#f8efe5}#grid img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;transition:.6s}#grid b{float:right;font:18px Arial}#more{margin-top:38px}dialog{border:0;color:inherit;padding:14px;background:#fffaf6;text-align:center;width:min(580px,96vw)}dialog::backdrop{background:#260c1ccd}dialog img{width:100%;height:65dvh;object-fit:contain}dialog .row{justify-content:center;margin-top:10px}#closeBtn{position:absolute;right:12px;top:12px}#studio{background:#f6ede4}section p{margin:15px auto;max-width:580px}footer{background:#50182b;color:white;font-size:14px}
