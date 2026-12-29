@@ -4,7 +4,6 @@ export async function liveStudio(){
  try{
   const signal=AbortSignal.timeout(4500)
   const [{settings,media},reviews]=await Promise.all([readStudio(null,signal),request('/rest/v1/fvs_reviews?select=*&order=created_at.desc,id.asc',{signal}).catch(()=>null)])
-  if(media.some(m=>m.id==='7503'&&m.hidden))document.querySelector('.arch img').src='/varmala.webp'
   const photos=media.filter(m=>m.kind==='photo')
   const urls=new Map(photos.filter(m=>m.path).map(m=>[m.id,mediaUrl(m.path)]))
   const videos=media.filter(m=>m.kind==='video'&&!m.hidden)
@@ -44,10 +43,7 @@ export function mountFilms(section,items,phone='6351028880'){
  stage.style.setProperty('--across',Math.min(scenes.length,3))
  if(scenes.length===1)stage.classList.add('soloFilm')
  stage.append(track)
- const pause=document.createElement('button')
- pause.className='filmPause'
- pause.type='button'
- let stopped=reduced.matches,visible=false,hovered=false
+ let visible=false,hovered=false
  const viewer=document.createElement('dialog')
  viewer.className='filmViewer'
  const close=document.createElement('button')
@@ -92,9 +88,8 @@ export function mountFilms(section,items,phone='6351028880'){
  const inView=new Set()
  let drag=null, resumeTimer, manual=false, suppressClick=false
  function sync(){
-  const playing=visible&&!document.hidden&&!stopped&&!viewer.open
+  const playing=visible&&!document.hidden&&!reduced.matches&&!viewer.open
   track.style.animationPlayState=playing&&!hovered&&!manual?'running':'paused'
-  pause.textContent=stopped?'Play films':'Pause films'
   for(const video of players){
    if(!playing||!inView.has(video)){if(!video.paused)video.pause();continue}
    if(video.paused)video.play().catch(()=>{})
@@ -200,10 +195,8 @@ export function mountFilms(section,items,phone='6351028880'){
   moveBy(dx*(e.deltaMode===1?16:e.deltaMode===2?stage.clientWidth:1))
   resume()
  },{passive:false})
- pause.onclick=()=>{stopped=!stopped;sync()}
- stage.after(pause)
  document.addEventListener('visibilitychange',sync)
- reduced.addEventListener('change',()=>{stopped=reduced.matches;sync()})
+ reduced.addEventListener('change',sync)
  observer.observe(stage)
  sync()
 }
