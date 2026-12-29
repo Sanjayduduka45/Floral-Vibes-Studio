@@ -12,6 +12,30 @@ export default async function media(req,res){
  const headers={apikey:process.env.SUPABASE_PUBLISHABLE_KEY}
  if(req.headers.authorization)headers.Authorization=req.headers.authorization
  try{
+  if(path==='6544307a-2dc1-45e7-939c-6bda76130d18.mp4'){
+   const check=await fetch(url+'/rest/v1/fvs_media?select=path&path=eq.'+path,{headers})
+   if(!check.ok||(await check.json())[0]?.path!==path)return deny()
+   const data=await readFile('studio-film.mp4')
+   let start=0,end=data.length-1
+   res.setHeader('Accept-Ranges','bytes')
+   res.setHeader('Content-Type','video/mp4')
+   if(req.headers.range){
+    const match=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range)
+    if(match){
+     start=match[1]?Number(match[1]):Math.max(0,data.length-Number(match[2]))
+     if(match[1]&&match[2])end=Math.min(end,Number(match[2]))
+     if(start>end){
+      res.statusCode=416
+      res.setHeader('Content-Range','bytes */'+data.length)
+      return res.end()
+     }
+     res.statusCode=206
+     res.setHeader('Content-Range','bytes '+start+'-'+end+'/'+data.length)
+    }
+   }
+   res.setHeader('Content-Length',end-start+1)
+   return res.end(req.method==='HEAD'?undefined:data.subarray(start,end+1))
+  }
   if(/^\d{4}\.webp$/.test(path)){
    const check=await fetch(url+'/rest/v1/fvs_media?select=hidden&id=eq.'+path.slice(0,4),{headers})
    if(!check.ok)return deny()

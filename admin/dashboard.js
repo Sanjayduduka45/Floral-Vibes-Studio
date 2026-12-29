@@ -155,10 +155,17 @@ function draw(){
    const del=document.createElement('button')
    del.type='button'
    del.textContent='Delete'
-   del.onclick=()=>confirm('Permanently delete '+m.title+' and its uploaded file?')&&run(async()=>{
+   const sample=m.path==='6544307a-2dc1-45e7-939c-6bda76130d18.mp4'
+   if(sample){
+    const note=document.createElement('p')
+    note.textContent='AI sample · Hiding or deleting removes it from the site. The original stays in the public repository.'
+    card.append(note)
+   }
+   del.onclick=()=>confirm(sample?'Remove this sample from the website?':'Permanently delete '+m.title+' and its uploaded file?')&&run(async()=>{
     await remove('fvs_media',m.id)
     media=media.filter(item=>item!==m)
     draw()
+    if(sample)return notify('Sample removed from the website.')
     try{
      const files=await request('/storage/v1/object/studio-gallery',{token,method:'DELETE',body:{prefixes:[m.path]}})
      if(!files?.length)throw Error()

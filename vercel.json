@@ -14,7 +14,7 @@
   ],
   "functions": {
     "api/media.mjs": {
-      "includeFiles": "public/*.webp"
+      "includeFiles": "{public/*.webp,studio-film.mp4}"
     }
   }
 }

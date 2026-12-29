@@ -17,6 +17,7 @@ export async function liveStudio(){
     video.controls=true
     video.playsInline=true
     video.preload='metadata'
+    if(item.path==='6544307a-2dc1-45e7-939c-6bda76130d18.mp4')video.poster='/hero.webp'
     video.src=mediaUrl(item.path)
     video.setAttribute('aria-label',item.title)
     caption.textContent=item.title
