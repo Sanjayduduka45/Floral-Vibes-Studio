@@ -2,10 +2,21 @@ import {readFile} from 'node:fs/promises'
 import {Readable} from 'node:stream'
 import {pipeline} from 'node:stream/promises'
 
+import {createRequire} from 'node:module'
+const require=createRequire(import.meta.url)
+// Reuse resized versions of bundled photos only after checking current visibility.
+const previews=new Map()
+async function thumbnail(input,size){
+ const sharp=await import('sharp').then(m=>m.default).catch(()=>require('sharp'))
+ return sharp(input,{limitInputPixels:50000000}).rotate()
+  .resize({width:size,height:Math.round(size*1.6),fit:'inside',withoutEnlargement:true})
+  .webp({quality:76}).toBuffer()
+}
 export default async function media(req,res){
  res.setHeader('Cache-Control','private, no-store, max-age=0')
  res.setHeader('X-Content-Type-Options','nosniff')
  const path=req.query.file
+ const size=req.query.w==='400'?400:req.query.w==='720'?720:0
  const deny=()=>{res.statusCode=404;res.end()}
  if(!['GET','HEAD'].includes(req.method)||typeof path!=='string')return deny()
  const url=process.env.SUPABASE_URL
@@ -44,14 +55,31 @@ export default async function media(req,res){
     const access=await fetch(url+'/rest/v1/rpc/fvs_can_edit',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:'{}'})
     if(!access.ok||await access.json()!==true)return deny()
    }
-   const file=await readFile('public/'+path)
+   const key=path+':'+size
+   let file=previews.get(key)
+   if(!file){
+    file=await readFile('public/'+path)
+    if(size){
+     const small=await thumbnail(file,size).catch(()=>null)
+     if(small&&small.length<file.length)file=small
+     previews.set(key,file)
+    }
+   }
    res.setHeader('Content-Type','image/webp')
    return res.end(req.method==='GET'?file:undefined)
   }
   if(!/^[a-f0-9-]{36}\.(jpg|webp|png|mp4|webm)$/.test(path))return deny()
-  if(req.headers.range)headers.Range=req.headers.range
+  const resize=size&&/\.(jpg|png|webp)$/.test(path)&&req.method==='GET'
+  if(req.headers.range&&!resize)headers.Range=req.headers.range
   const response=await fetch(url+'/storage/v1/object/authenticated/studio-gallery/'+path,{headers})
   if(!response.ok)return deny()
+  if(resize){
+   const original=Buffer.from(await response.arrayBuffer())
+   const small=await thumbnail(original,size).catch(()=>null)
+   const usePreview=small&&small.length<original.length
+   res.setHeader('Content-Type',usePreview?'image/webp':response.headers.get('content-type')||'application/octet-stream')
+   return res.end(usePreview?small:original)
+  }
   res.statusCode=response.status
   for(const key of ['content-length','content-range','content-type','accept-ranges']){
    const value=response.headers.get(key)

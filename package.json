@@ -1,0 +1,10 @@
+{
+  "name": "floral-vibe-studio",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "node vercel-build.mjs",
+    "test": "node build.mjs && node test.mjs && node vercel-build.mjs && node film-test.mjs && node admin-test.mjs && node admin-account-test.mjs && node preview-test.mjs"
+  },
+  "dependencies": { "sharp": "0.34.5" }
+}

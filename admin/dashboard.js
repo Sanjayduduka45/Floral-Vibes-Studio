@@ -197,7 +197,7 @@ function draw(){
   tile.innerHTML='<div class="media"></div><div class="info"><div class="meta"><span></span><b></b></div><h3></h3><details><summary>Edit details</summary></details></div>'
   const frame=tile.querySelector('.media'),edit=tile.querySelector('details')
   edit.append(card)
-  const src=mediaUrl(m.path||m.id+'.webp')
+  const src=mediaUrl(m.path||m.id+'.webp')+(m.kind==='photo'?'&w=400':'')
   const show=()=>{
    frame.replaceChildren()
    tile.querySelector('h3').textContent=m.title

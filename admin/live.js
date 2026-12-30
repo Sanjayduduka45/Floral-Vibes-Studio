@@ -3,7 +3,8 @@ export async function liveStudio(){
  if(!configured)return {}
  try{
   const signal=AbortSignal.timeout(4500)
-  const [{settings,media},reviews]=await Promise.all([readStudio(null,signal),request('/rest/v1/fvs_reviews?select=*&order=created_at.desc,id.asc',{signal}).catch(()=>null)])
+  const reviews=request('/rest/v1/fvs_reviews?select=*&order=created_at.desc,id.asc',{signal}).catch(()=>null)
+  const {settings,media}=await readStudio(null,signal)
   const photos=media.filter(m=>m.kind==='photo')
   const urls=new Map(photos.filter(m=>m.path).map(m=>[m.id,mediaUrl(m.path)]))
   const videos=media.filter(m=>m.kind==='video'&&!m.hidden)
@@ -98,7 +99,15 @@ export function mountFilms(section,items,phone='6351028880'){
  const observer=new IntersectionObserver(entries=>{
   for(const entry of entries){
    if(entry.target===stage)visible=entry.isIntersecting
-   else if(entry.isIntersecting)inView.add(entry.target)
+   else if(entry.isIntersecting){
+    const video=entry.target
+    if(!video.src){
+     video.preload='metadata'
+     if(video.previewPoster)video.poster=video.previewPoster
+     video.src=video.previewSource
+    }
+    inView.add(video)
+   }
    else inView.delete(entry.target)
   }
   sync()
@@ -123,11 +132,11 @@ export function mountFilms(section,items,phone='6351028880'){
    video.muted=true
    video.defaultMuted=true
    video.playsInline=true
-   video.preload='metadata'
+   video.preload='none'
    video.loop=!item.end
-   video.src=mediaUrl(item.path)+(item.start?'#t='+item.start:'')
+   video.previewSource=mediaUrl(item.path)+(item.start?'#t='+item.start:'')
    if(item.end){
-    video.poster=item.start?'/varmala.webp':'/hero.webp'
+    video.previewPoster=item.start?'/varmala.webp':'/hero.webp'
     video.onloadedmetadata=()=>{video.currentTime=item.start}
     video.ontimeupdate=()=>{
      if(!video.seeking&&video.currentTime>=item.end)video.currentTime=item.start

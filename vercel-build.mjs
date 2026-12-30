@@ -1,9 +1,21 @@
+import {createRequire} from 'node:module'
+const sharp=createRequire(import.meta.url)('sharp')
 import fs from 'node:fs'
 import {initialReviews} from './server.mjs'
 const output = 'dist/site'
 fs.cpSync('public',output,{recursive:true})
 const path = output + '/index.html'
+// Only decorative, always-public images are emitted into the static site.
+async function optimize(name,width,target=name,quality=76){
+ await sharp('public/'+name+'.webp').resize({width,withoutEnlargement:true}).webp({quality}).toFile(output+'/'+target+'.webp')
+}
+await optimize('varmala',720,'varmala-mobile',78)
+for(const name of ['lotus','thread','hero','story-0','story-1','craft','inspiration-0','inspiration-1']){
+ await optimize(name,['lotus','thread'].includes(name)?1500:760)
+}
 const html = fs.readFileSync(path,'utf8')
+  .replace('src="varmala.webp"','src="varmala.webp" srcset="/varmala-mobile.webp 720w, /varmala.webp 1254w" sizes="(max-width:579px) 100vw, 55vw"')
+  .replace('<title>', '<link rel="modulepreload" href="/admin/live.js"><link rel="modulepreload" href="/admin/client.js"><link rel="modulepreload" href="/admin/config.js"><title>')
   .replace(/^const data=await fetch.*$/m, () => 'const data='+JSON.stringify({signed:false,items:[],reviews:initialReviews}).replaceAll('<','\\u003c'))
   .replace('/signin-with-chatgpt?return_to=%2F%23reviews','https://maps.app.goo.gl/UvBB4N6XyMUhPPKE9?g_st=aw')
   .replace('Sign in to rate','Review us on Google Maps')

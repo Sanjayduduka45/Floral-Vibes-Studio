@@ -39,8 +39,11 @@ for(const [items,n] of [[[sample],3],[[upload,sample],4],[[upload],1]]){
  const second=track.children[1].children[0].children[0].children[0]
  const viewer=document.body.children.at(-1)
  const [close,full,title,enquire]=viewer.children
+ assert.equal(video.src,undefined)
+ assert.equal(video.preload,'none')
  observe([stage,video,second].map(target=>({target,isIntersecting:true})))
  assert.equal(track.style.animationPlayState,reduced?'paused':'running')
+ assert(video.src.includes(items[0].path))
  assert.equal(video.paused,reduced)
  open.onpointerenter({pointerType:"touch"})
  assert.equal(video.paused,reduced)
