@@ -29,3 +29,18 @@ assert((await get(upload,'400')).data.length>0)
 hidden=true
 for(const name of ['7498.webp',upload])assert.equal((await get(name,'400')).statusCode,404)
 console.log({total,small})
+
+const {default:gallery}=await import('./api/gallery.mjs')
+const result={setHeader(){},status(code){this.code=code;return this},json(value){this.value=value},end(){}}
+global.fetch=async(url,opts)=>{
+ assert(!opts.headers.Authorization)
+ return Response.json(url.includes('fvs_media')?[
+  {id:'1234',hidden:true,title:'Hidden'},
+  {id:'xyz',hidden:true,path:'private.jpg'},
+  {id:'abc',hidden:false,path:'public.jpg'}
+ ]:[])
+}
+await gallery({method:'GET',headers:{authorization:'test'}},result)
+assert.equal(result.code,200)
+assert.deepEqual(result.value.media,[{id:'1234',kind:'photo',hidden:true},{id:'abc',hidden:false,path:'public.jpg'}])
+console.log('Public gallery filters private uploads and hidden design metadata')

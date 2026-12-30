@@ -15,7 +15,7 @@ for(const name of ['lotus','thread','hero','story-0','story-1','craft','inspirat
 }
 const html = fs.readFileSync(path,'utf8')
   .replace(/<img class=photo id=hero [^>]+>/, '<picture style="display:contents"><source media="(max-width:579px)" srcset="/varmala-mobile.webp">$&</picture>')
-  .replace('<title>', '<link rel="modulepreload" href="/admin/live.js"><link rel="modulepreload" href="/admin/client.js"><link rel="modulepreload" href="/admin/config.js"><title>')
+  .replace('<title>', '<link rel="modulepreload" href="/admin/live.js"><link rel="modulepreload" href="/admin/client.js"><link rel="modulepreload" href="/admin/config.js"><script data-catalog>window.studioCatalog=fetch("/api/gallery",{signal:AbortSignal.timeout(7500)}).then(r=>r.ok?r.json():null).catch(()=>null)</script><title>')
   .replace(/^const data=await fetch.*$/m, () => 'const data='+JSON.stringify({signed:false,items:[],reviews:initialReviews}).replaceAll('<','\\u003c'))
   .replace('/signin-with-chatgpt?return_to=%2F%23reviews','https://maps.app.goo.gl/UvBB4N6XyMUhPPKE9?g_st=aw')
   .replace('Sign in to rate','Review us on Google Maps')

@@ -1,10 +1,12 @@
-import {configured,mediaUrl,readStudio,request} from './client.js'
+import {configured,mediaUrl,readStudio,request,newestFirst} from './client.js'
 export async function liveStudio(){
  if(!configured)return {}
  try{
+  const catalog=await window.studioCatalog
   const signal=AbortSignal.timeout(4500)
-  const reviews=request('/rest/v1/fvs_reviews?select=*&order=created_at.desc,id.asc',{signal}).catch(()=>null)
-  const {settings,media}=await readStudio(null,signal)
+  const reviews=Array.isArray(catalog?.reviews)?Promise.resolve(catalog.reviews):
+   request('/rest/v1/fvs_reviews?select=*&order=created_at.desc,id.asc',{signal}).catch(()=>null)
+  const {settings,media}=catalog?{settings:catalog.settings,media:newestFirst(catalog.media)}:await readStudio(null,signal)
   const photos=media.filter(m=>m.kind==='photo')
   const urls=new Map(photos.filter(m=>m.path).map(m=>[m.id,mediaUrl(m.path)]))
   const videos=media.filter(m=>m.kind==='video'&&!m.hidden)
