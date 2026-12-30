@@ -57,6 +57,7 @@ function locked(){
  $('exit').disabled=false
  release()
  clearPreview()
+ $('totals').replaceChildren();$('summary').textContent=''
  $('quotes').replaceChildren()
  media=[]
  token=null
@@ -107,6 +108,25 @@ file.onchange=()=>{
  $('preview').replaceChildren(preview(tab,previewUrl))
 }
 options(upload.elements.category)
+async function refreshStats(){
+ $('summary').textContent='Loading totals…'
+ $('totals').replaceChildren()
+ const rows=await request('/rest/v1/fvs_totals?select=design,views,whatsapp&order=views.desc,whatsapp.desc',{token}).catch(err=>{
+  $('summary').textContent='Unable to load totals. Please retry.'
+  throw err
+ })
+ const sum=key=>rows.reduce((n,r)=>n+r[key],0).toLocaleString('en-IN')
+ $('summary').textContent=sum('views')+' design opens · '+sum('whatsapp')+' WhatsApp clicks'
+ const names=new Map(media.map(m=>[String(m.id),m.title]))
+ for(const r of rows){
+  const row=$('totals').insertRow()
+  const name=r.design==='studio'?'General':names.get(r.design)||'Removed design'
+  for(const value of [name,r.views,r.whatsapp])row.insertCell().textContent=value
+ }
+ notify('Totals updated.')
+}
+$('refreshStats').onclick=()=>run(refreshStats)
+const pricing=form=>({starting_price:form.elements.price.value?Number(form.elements.price.value):null})
 function selectTab(next){
  if(next===tab)return
  resetAccount()
@@ -114,17 +134,20 @@ function selectTab(next){
  clearPreview()
  tab=next
  account.hidden=next!=='account'
- $('heading').textContent={content:'Website content',photo:'Photo library',video:'Video library',reviews:'Customer reviews',account:'Account settings'}[tab]
+ $('heading').textContent={content:'Website content',photo:'Photo library',video:'Video library',reviews:'Customer reviews',analytics:'Analytics',account:'Account settings'}[tab]
  window.scrollTo(0,0)
  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===tab))
  content.hidden=tab!=='content'
  $('reviews').hidden=tab!=='reviews'
  $('library').hidden=!['photo','video'].includes(tab)
+ $('analytics').hidden=tab!=='analytics'
+ if(tab==='analytics')run(refreshStats)
  if($('library').hidden)return
  clearPreview()
  upload.reset()
  $('search').value=''
  const photo=tab==='photo'
+ upload.elements.price.parentElement.hidden=!photo
  $('uploadTitle').textContent=photo?'Add a photo':'Add a video'
  file.accept=photo?'image/jpeg,image/webp,image/png':'video/mp4,video/webm'
  $('limits').textContent=photo?'JPG, PNG or WebP · up to 10 MB':'MP4 or WebM · up to 50 MB. Use H.264 MP4 for mobile playback.'
@@ -164,6 +187,10 @@ function draw(){
    })
   }
   show()
+  if(m.kind==='photo'){
+   card.querySelector('.actions').insertAdjacentHTML('beforebegin','<label>Starting price (₹, optional)<input type="number" min="1" max="9999999" name="price" placeholder="Leave blank to hide"></label>')
+   card.elements.price.value=m.starting_price??''
+  }
   card.elements.title.value=m.title
   options(card.elements.category,m.category)
   const toggle=card.querySelector('[type=button]')
@@ -181,7 +208,7 @@ function draw(){
    e.preventDefault()
    const title=card.elements.title.value.trim()
    if(!title)return notify('Enter a title.')
-   run(()=>write({title,category:Number(card.elements.category.value)}))
+   run(()=>write({title,category:Number(card.elements.category.value),...(m.kind==='photo'?pricing(card):{})}))
   }
   if(m.path){
    const del=document.createElement('button')
@@ -292,7 +319,7 @@ upload.onsubmit=e=>{
  run(async()=>{
   const id=crypto.randomUUID(),path=id+'.'+formats[f.type],endpoint='/storage/v1/object/studio-gallery/'
   await request(endpoint+path,{token,body:f,headers:{'cache-control':'max-age=0'}})
-  try{media.unshift(await save('fvs_media',{id,title,category,kind:tab,path,hidden:false}))}
+  try{media.unshift(await save('fvs_media',{id,title,category,kind:tab,path,hidden:false,...(tab==='photo'?pricing(upload):{})}))}
   catch(err){await request(endpoint.slice(0,-1),{token,method:'DELETE',body:{prefixes:[path]}}).catch(()=>{});throw err}
   clearPreview();upload.reset();$('search').value='';draw();notify('Published to the website.')
  })

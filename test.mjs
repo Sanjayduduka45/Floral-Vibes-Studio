@@ -25,7 +25,7 @@ assert.equal(after.reviews[0].body,'Lovely flowers')
 assert.equal(after.own,null)
 assert.equal((await call('/data')).own.rating,5)
 const h=fs.readFileSync('public/index.html','utf8')
-assert(!/<form|href=.\/admin|reviewForm|enquiry\.onsubmit/.test(h))
+assert(!/<form(?! id="eventForm")|href=.\/admin|reviewForm|enquiry\.onsubmit/.test(h))
 for(const v of ['tel:+916351028880','wa.me/916351028880','www.instagram.com/floralvibe.studio/'])assert(h.includes(v))
 new Function(h.split('<script>')[1].split('</script>')[0])
 
@@ -82,3 +82,11 @@ enquiry.doc.modal=false
 enquiry.events.pageshow({persisted:true})
 assert.equal(enquiry.win.top,0)
 console.log('Mobile entry and resume checks passed')
+assert(h.includes('id="eventForm"') && h.includes('property="og:image"'))
+const submit=h.split('form.onsubmit=e=>{')[1].split('\n}')[0]
+let message,tracked
+new Function('e','form','originalMessage','countEvent','contextId','window','wa','quote',submit)(
+ {preventDefault(){}},{elements:{venue:{value:'Vesu & Surat'},eventDate:{value:'2030-05-12'},quantity:{value:'2'},budget:{value:'12500'}}},
+ 'FV7498',(event,id)=>tracked=[event,id],'7498',{open:value=>message=value},encodeURIComponent,{close(){}})
+assert.deepEqual(tracked,['whatsapp','7498'])
+assert.equal(decodeURIComponent(message),'FV7498\n\nEvent date: 12/05/2030\nVenue: Vesu & Surat\nQuantity: 2\nBudget: ₹12,500')
