@@ -14,7 +14,7 @@ for(const name of ['lotus','thread','hero','story-0','story-1','craft','inspirat
  await optimize(name,['lotus','thread'].includes(name)?1500:760)
 }
 const html = fs.readFileSync(path,'utf8')
-  .replace('src="varmala.webp"','src="varmala.webp" srcset="/varmala-mobile.webp 720w, /varmala.webp 1254w" sizes="(max-width:579px) 100vw, 55vw"')
+  .replace(/<img class=photo id=hero [^>]+>/, '<picture style="display:contents"><source media="(max-width:579px)" srcset="/varmala-mobile.webp">$&</picture>')
   .replace('<title>', '<link rel="modulepreload" href="/admin/live.js"><link rel="modulepreload" href="/admin/client.js"><link rel="modulepreload" href="/admin/config.js"><title>')
   .replace(/^const data=await fetch.*$/m, () => 'const data='+JSON.stringify({signed:false,items:[],reviews:initialReviews}).replaceAll('<','\\u003c'))
   .replace('/signin-with-chatgpt?return_to=%2F%23reviews','https://maps.app.goo.gl/UvBB4N6XyMUhPPKE9?g_st=aw')

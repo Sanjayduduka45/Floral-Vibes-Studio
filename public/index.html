@@ -245,7 +245,7 @@ body:has(#shortlist[open],#viewer[open]){overflow:hidden}
 .pick button:first-child{display:flex;align-items:center;text-align:left;gap:14px;font:19px Georgia;flex:1;width:auto;border-radius:8px;height:auto;background:none}
 .pick small{display:block;color:#885339;font:12px Arial;margin-top:4px}
 .pick img{width:56px;height:68px;object-fit:cover;border-radius:8px}
-#viewer #large{display:block;height:clamp(180px,calc(92dvh - 311px),56dvh)}
+#viewer #large,#viewer #instant{display:block;height:clamp(180px,calc(92dvh - 311px),56dvh)}
 #caption{font:21px Georgia;margin:10px auto 0}
 .tools{justify-content:center;gap:4px}
 .tools button{display:flex;align-items:center;justify-content:center;gap:5px;font:14px Arial;padding:0 12px;width:auto;border-radius:24px;background:none}
@@ -483,7 +483,7 @@ main .link svg,#work h2+.link:before{width:18px;height:18px;flex:none}
  header nav{min-width:0;overflow-x:auto}
  main .row,#book .contact{flex-wrap:wrap}
  #viewer{max-height:90dvh;overflow:auto;overscroll-behavior:contain}
- #viewer img#large{height:min(52dvh,118vw)}
+ #viewer img#large,#viewer #instant{height:min(52dvh,118vw)}
 }
 @media(max-width:380px){
  header nav a{font-size:12px}
@@ -491,6 +491,8 @@ main .link svg,#work h2+.link:before{width:18px;height:18px;flex:none}
  #grid .detail strong{font-size:16px}
  #grid .detail svg{display:none}
 }
+#viewer #instant{width:100%;object-fit:contain;border-radius:10px}
+#viewer #instant[hidden],#viewer #large[hidden]{display:none}
 </style>
 <header><a class="logo" href="#" aria-label="Floral Vibe Studio home"><img class="bloom" src="/symbol.webp" alt=""><img class="word" src="/lettering.webp" alt="Floral Vibe Studio"></a><nav aria-label="Main"><a href="#work">Our Works</a><a href="#videos" hidden>Studio Films</a><a href="#studio">Our Story</a><a href="#reviews">Reviews</a><a href="tel:+916351028880"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3H4a2 2 0 0 0-2 2c1 9 8 16 17 17a2 2 0 0 0 2-2v-3l-5-2-2 2a17 17 0 0 1-7-7l2-2z"/></svg>Call us</a></nav><div class="headActions"><button id="openList" aria-haspopup="dialog" aria-label="Wishlist"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65"><path d="M12 21 3.8 13C-2 6 6 .1 12 6.6 18 .1 26 6 20.2 13Z"/></svg><small id="savedCount" hidden></small></button><a class=btn href="#book">Contact us</a></div></header>
 <main><img class=photo id=hero src="varmala.webp" fetchpriority="high" alt="Jasmine wedding garlands with burgundy roses and pink lotus buds on ivory silk"><div><div class=tag>Floral design · Surat</div><h1>Tradition<br><i>in bloom.</i></h1><p>Handcrafted wedding garlands, bridal flowers and home decor for celebrations in Surat.</p><div class=row><a class="btn wa" href="https://wa.me/916351028880">WhatsApp us</a><a class=link href="#work">Explore designs<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div></div></main>
@@ -539,7 +541,7 @@ main .link svg,#work h2+.link:before{width:18px;height:18px;flex:none}
 <p id="listInfo"></p><div id="picks"></div>
 <a class="btn" id="sendList" target="_blank" rel="noopener">Send shortlist on WhatsApp</a>
 <a class="link" href="#work" onclick="shortlist.close()">Browse designs</a></dialog>
-<dialog id=viewer aria-labelledby="caption"><button id=closeBtn aria-label="Close" onclick="viewer.close()">×</button><img id=large alt=""><div id=caption></div>
+<dialog id=viewer aria-labelledby="caption"><button id=closeBtn aria-label="Close" onclick="viewer.close()">×</button><canvas id="instant" aria-hidden="true" hidden></canvas><img id=large alt="" fetchpriority="high"><div id=caption></div>
 <div class="tools"><button id="saveOne"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65"><path d="M12 21 3.8 13C-2 6 6 .1 12 6.6 18 .1 26 6 20.2 13Z"/></svg><span>Save</span></button><button id="shareOne"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 16V2m-6 6 6-6 6 6M5 11H3v10h18V11h-2"/></svg>Share</button><button id="viewList">Wishlist</button></div>
 <div id="shareStatus" role="status"></div><input aria-label="Copy design link" id="manualLink" readonly hidden><div class=row><button onclick="show(pos-1)" aria-label="Previous">←</button><a target="_blank" rel="noopener" class=btn id=choose>WhatsApp this design</a><button onclick="show(pos+1)" aria-label="Next">→</button></div><div id="related"><h3>Similar designs</h3><div id="matches"></div></div></dialog>
 <dialog id="noteBox" aria-labelledby="noteTitle" aria-describedby="noteInfo">
@@ -727,6 +729,7 @@ function drawList(){
   const row=document.createElement('div')
   row.className='pick'
   row.innerHTML='<button><img alt="" src="'+previewFor(id)+'"><span>'+safe(title)+'<small>FV'+safe(id)+'</small></span></button><button aria-label="Remove '+safe(title)+'">×</button>'
+  row.querySelector('img').dataset.design=id
   row.firstChild.onclick=()=>{shortlist.close();viewing=entries;show(i)}
   row.lastChild.onclick=()=>{toggleSaved(id);drawList();(picks.children[Math.min(i,saved.size-1)]?.lastChild||shortlist.querySelector('.link')).focus()}
   picks.append(row)
@@ -758,6 +761,7 @@ function render(all=false){
    '<span class="detail"><strong><small>'+safe(categories[c])+'</small>'+safe(title)+(priceFor(id)?'<span class="price">'+priceFor(id)+'</span>':'')+'</strong>'+
    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></span>'
   const thumb=b.querySelector('img')
+  thumb.dataset.design=id
   thumb.onload=thumb.onerror=()=>{
    if(!thumb.naturalWidth&&thumb.hasAttribute('srcset')){
     thumb.removeAttribute('srcset')
@@ -797,6 +801,20 @@ window.show=function(i){
  viewer.scrollTop=0
  viewer.querySelectorAll('.row button').forEach(btn=>btn.hidden=viewing.length<2)
  const family=works.filter(w=>w[1]===c)
+ // Paint the existing decoded thumbnail immediately, without a second request.
+ const canvas=document.getElementById('instant')
+ const thumb=Array.from(document.querySelectorAll('img[data-design]')).find(img=>img.dataset.design===String(id)&&img.complete&&img.naturalWidth)
+ canvas.hidden=true
+ if(thumb){
+  canvas.width=thumb.naturalWidth
+  canvas.height=thumb.naturalHeight
+  const ctx=canvas.getContext('2d')
+  if(ctx){ctx.drawImage(thumb,0,0);canvas.hidden=false}
+ }
+ large.hidden=!canvas.hidden
+ large.onload=large.onerror=()=>{canvas.hidden=true;large.hidden=false}
+ large.alt=title
+ large.src=file(id)
  related.hidden=family.length<2
  matches.replaceChildren()
  family.filter(w=>w[0]!==id).slice(0,3).forEach(w=>{
@@ -804,10 +822,11 @@ window.show=function(i){
   btn.setAttribute('aria-label','View '+w[2])
   btn.title=w[2]
   btn.innerHTML='<img src="'+previewFor(w[0])+'" alt="">'
+  btn.querySelector('img').dataset.design=w[0]
   btn.onclick=()=>{viewing=family;show(family.indexOf(w));closeBtn.focus()}
   matches.append(btn)
  })
- if(viewer.open&&motion.matches)large.animate([{opacity:.35},{opacity:1}],{duration:250});large.src=file(id);large.alt=title;countEvent('view',id);caption.textContent=title+' · FV'+id+(priceFor(id)?' · '+priceFor(id):'');choose.href=wa('Hello Floral Vibe Studio! Could you share the price and availability for '+title+' (FV'+id+')? '+location.origin+'/#design-'+id);if(!viewer.open)viewer.showModal()}
+ if(viewer.open&&motion.matches)large.animate([{opacity:.35},{opacity:1}],{duration:250});countEvent('view',id);caption.textContent=title+' · FV'+id+(priceFor(id)?' · '+priceFor(id):'');choose.href=wa('Hello Floral Vibe Studio! Could you share the price and availability for '+title+' (FV'+id+')? '+location.origin+'/#design-'+id);if(!viewer.open)viewer.showModal()}
 function openShared(){
  const requested=works.findIndex(w=>'#design-'+w[0]===location.hash)
  if(requested>=0){viewing=works;show(requested)}
