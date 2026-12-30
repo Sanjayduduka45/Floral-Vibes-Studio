@@ -493,6 +493,50 @@ main .link svg,#work h2+.link:before{width:18px;height:18px;flex:none}
 }
 #viewer #instant{width:100%;object-fit:contain;border-radius:10px}
 #viewer #instant[hidden],#viewer #large[hidden]{display:none}
+/* Client reviews */
+#reviews{position:relative;isolation:isolate;overflow:hidden;padding:clamp(44px,5vw,84px) 6%;background:radial-gradient(ellipse at 50% 20%,#812e45 0%,#57182e 55%,#380e20);border-block:1px solid #cc9864}
+#reviews .vine{position:absolute;top:0;left:0;width:min(26vw,480px);height:auto;color:#f3cb93;opacity:.52;pointer-events:none;z-index:-1}
+#reviews .vine.right{left:auto;right:0;transform:scaleX(-1)}
+#reviews .tag{display:flex;align-items:center;justify-content:center;gap:15px;color:#f3d19f;letter-spacing:.27em}
+#reviews .tag:before,#reviews .tag:after{content:'';width:46px;height:1px;background:#dfb681;margin:0}
+#reviews h2{margin:14px 0 0;letter-spacing:-.05em;color:#fff8ed}
+#reviews h2 i{color:#f4c792}
+#quotes{grid-template-columns:repeat(var(--columns,1),minmax(0,1fr));max-width:min(1270px,calc(435px * var(--columns,1)));gap:clamp(14px,1.7vw,28px);margin:clamp(28px,3vw,48px) auto 26px;touch-action:pan-y pinch-zoom}
+#quotes article{position:relative;display:flex;flex-direction:column;padding:clamp(24px,2.4vw,39px);border:1px solid #f6d5a2;border-radius:24px 24px 8px 8px;box-shadow:0 15px 30px #23061633;background:linear-gradient(135deg,#fffdf9,#fff5e8);color:#48172a;min-height:300px;min-width:0}
+#quotes article:before{content:'';position:absolute;inset:7px;border:1px solid #d9b37d9e;border-radius:17px 17px 4px 4px;pointer-events:none}
+#quotes .stars{display:flex;align-items:center;justify-content:space-between;color:#af7120;letter-spacing:.12em;font:18px/1 Georgia,serif}
+#quotes .stars:before{content:'“';font:80px/.46 Georgia;color:#a04056;transform:translateY(13px);letter-spacing:-.1em}
+#quotes blockquote{font:clamp(18px,1.4vw,22px)/1.48 Georgia,serif;letter-spacing:-.012em;margin:22px 0 26px}
+#quotes .byline{margin-top:auto;display:flex;align-items:center;gap:13px;padding-top:18px;border-top:1px solid #e6ceb3;font:600 15px/1.3 Arial,sans-serif}
+#quotes .seal{width:43px;height:43px;display:grid;place-items:center;flex:none;border-radius:50%;background:#671d36;color:#ffdda8;border:2px solid #fff6e9;outline:1px solid #bd8a50;font:italic 21px Georgia,serif;letter-spacing:0}
+#quotes small{font:12px Arial,sans-serif;letter-spacing:.025em;margin-top:4px;color:#805445}
+#reviews .center{gap:20px}
+#reviews .center button{border:1px solid #edc49288;border-radius:50%;display:grid;place-items:center;height:44px;width:44px;color:#ffdfae;padding:0}
+#reviews .center svg{width:22px;height:22px}
+#prev svg{transform:rotate(180deg)}
+#count{font:15px Georgia;letter-spacing:.1em;font-variant-numeric:tabular-nums;color:#ffeed7}
+#reviews .rate{margin:26px auto 0;padding:0;border:0;max-width:100%}
+#reviews .rate:before,#reviews .rate:after{display:none}
+#reviews .rate h3{font-size:clamp(21px,2vw,28px);margin-bottom:14px}
+#feedback:empty,#stars:empty{display:none}
+#reviews .center button:is(:hover,:focus-visible){color:#54162d;background:#ffebcd}
+@media(min-width:761px){
+ #reviews .rate:has(#login:not([hidden])){display:flex;align-items:center;justify-content:center;gap:24px}
+ #reviews .rate:has(#login:not([hidden])) h3{margin:0}
+}
+@media(max-width:760px){
+ #reviews{padding-inline:5%}
+ #reviews .vine{width:35vw;opacity:.32}
+ #reviews .tag{font-size:10px;gap:10px}
+ #reviews .tag:before,#reviews .tag:after{width:25px}
+ #quotes article{padding:26px;min-height:300px}
+ #quotes{margin-bottom:18px}
+ #reviews .rate{margin-top:22px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #quotes article,#reviews .center button{transition:transform .28s,box-shadow .28s,background .28s,color .28s}
+ @media(hover:hover){#quotes article:hover{transform:translateY(-5px);box-shadow:0 22px 36px #22051355}}
+}
 </style>
 <header><a class="logo" href="#" aria-label="Floral Vibe Studio home"><img class="bloom" src="/symbol.webp" alt=""><img class="word" src="/lettering.webp" alt="Floral Vibe Studio"></a><nav aria-label="Main"><a href="#work">Our Works</a><a href="#videos" hidden>Studio Films</a><a href="#studio">Our Story</a><a href="#reviews">Reviews</a><a href="tel:+916351028880"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3H4a2 2 0 0 0-2 2c1 9 8 16 17 17a2 2 0 0 0 2-2v-3l-5-2-2 2a17 17 0 0 1-7-7l2-2z"/></svg>Call us</a></nav><div class="headActions"><button id="openList" aria-haspopup="dialog" aria-label="Wishlist"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65"><path d="M12 21 3.8 13C-2 6 6 .1 12 6.6 18 .1 26 6 20.2 13Z"/></svg><small id="savedCount" hidden></small></button><a class=btn href="#book">Contact us</a></div></header>
 <main><img class=photo id=hero src="varmala.webp" fetchpriority="high" alt="Jasmine wedding garlands with burgundy roses and pink lotus buds on ivory silk"><div><div class=tag>Floral design · Surat</div><h1>Tradition<br><i>in bloom.</i></h1><p>Handcrafted wedding garlands, bridal flowers and home decor for celebrations in Surat.</p><div class=row><a class="btn wa" href="https://wa.me/916351028880">WhatsApp us</a><a class=link href="#work">Explore designs<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div></div></main>
@@ -504,7 +548,20 @@ main .link svg,#work h2+.link:before{width:18px;height:18px;flex:none}
 <img decoding="async" fetchpriority="low" data-src="/inspiration-1.webp" alt="">
 <img decoding="async" fetchpriority="low" data-src="/story-1.webp" alt="">
 </button><span hidden id="storyPhotos">Five AI illustrations of fresh flowers, handcrafting a garland, bridal jasmine, a doorway toran and wedding garlands.</span></div><div class="story"><div class=tag>Our Story</div><h2>Where flowers meet <i>tradition.</i></h2><p>It starts with a lotus bud, a handful of jasmine and a length of thread.</p><p>At Floral Vibe Studio, we bring together traditional Indian floral artistry and contemporary elegance, creating handcrafted pieces for weddings, celebrations and new beginnings.</p><p class="signature">Made with love in Surat, Gujarat.</p><a class=btn href="#work">Discover Our Works</a></div></section>
-<section id=reviews><div class=tag>Client reviews</div><h2>In their <i>words</i></h2><div id=quotes></div><div class="row center"><button id=prev>Previous</button><span id=count></span><button id=next>Next</button></div><div class=rate><h3>How was your experience?</h3><div id=stars></div><p id=feedback role=status></p><button class=link id=comment hidden>Write a review</button><a id=login hidden class=link href="/signin-with-chatgpt?return_to=%2F%23reviews" target="_top">Sign in to rate</a></div></section>
+<section id=reviews aria-label="Client reviews"><svg class="vine" aria-hidden="true" viewBox="0 0 400 360" fill="none" stroke="currentColor" stroke-width="1.15">
+<defs>
+<path id="leaf" d="M0 0 Q-22 -15 0 -48 Q22 -15 0 0 L0 -39"/>
+<g id="jasmine"><path id="petal" d="M0 0 C-19 -17 -10 -32 0 -40 C10 -32 19 -17 0 0Z" fill="currentColor" fill-opacity=".12"/>
+<use href="#petal" transform="rotate(60)"/><use href="#petal" transform="rotate(120)"/><use href="#petal" transform="rotate(180)"/><use href="#petal" transform="rotate(240)"/><use href="#petal" transform="rotate(300)"/><circle r="6" fill="currentColor"/></g>
+<g id="trailing"><path d="M-10 189Q22 34 214 40 Q310 46 345 -8 M-10 322Q77 235 42 104Q49 42 110 -8 M75 72Q138 67 170 127 M31 237Q52 199 104 187 M192 41Q245 44 273 92"/>
+<use href="#leaf" transform="translate(160 42) rotate(64)"/><use href="#leaf" transform="translate(187 40) rotate(123)"/><use href="#leaf" transform="translate(283 35) rotate(70) scale(.76)"/>
+<use href="#leaf" transform="translate(116 78) rotate(154) scale(.93)"/><use href="#leaf" transform="translate(147 97) rotate(81) scale(.8)"/>
+<use href="#leaf" transform="translate(47 144) rotate(57)"/><use href="#leaf" transform="translate(43 204) rotate(-35) scale(.83)"/><use href="#leaf" transform="translate(28 260) rotate(145)"/>
+<use href="#jasmine" transform="translate(76 61) rotate(16) scale(1.37)"/><use href="#jasmine" transform="translate(247 34) rotate(15) scale(.72)"/>
+<use href="#jasmine" transform="translate(171 127) rotate(36) scale(.55)"/><use href="#jasmine" transform="translate(106 188) scale(.66)"/>
+<circle cx="273" cy="92" r="4" fill="currentColor"/><circle cx="279" cy="104" r="2" fill="currentColor"/></g></defs>
+<use href="#trailing"/></svg><svg class="vine right" aria-hidden="true" viewBox="0 0 400 360" fill="none" stroke="currentColor" stroke-width="1.15"><use href="#trailing"/></svg>
+<div class=tag>Client reviews</div><h2>In their <i>words</i></h2><div id=quotes></div><div class="row center"><button id=prev aria-label="Previous review"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.5" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button><span id=count role="status"></span><button id=next aria-label="Next review"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.5" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></button></div><div class=rate><h3>How was your experience?</h3><div id=stars></div><p id=feedback role=status></p><button class=link id=comment hidden>Write a review</button><a id=login hidden class=link href="/signin-with-chatgpt?return_to=%2F%23reviews" target="_top">Sign in to rate</a></div></section>
 <section id="faq"><div class="tag">Before you book</div><h2>Common <i>questions</i></h2>
 <details><summary>How do I get a quote?</summary><p>Tap the heart on any design to save it. Open the heart in the header, choose “Send shortlist on WhatsApp” to chat directly with the studio.</p></details>
 <details><summary>Can you match my outfit or decor?</summary><p>Send a photo of your outfit or venue along with your favourite design. We’ll discuss colour combinations and check which flowers are available for your date.</p></details>
@@ -834,6 +891,17 @@ function openShared(){
 openShared()
 if(location.hash==='#videos')document.getElementById('videos')?.scrollIntoView({behavior:'instant'})
 addEventListener('hashchange',openShared)
+function alignReviews(){
+ const section=document.getElementById('reviews')
+ window.scrollTo({top:window.scrollY+section.getBoundingClientRect().top-document.querySelector('header').offsetHeight})
+}
+document.querySelectorAll('a[href="#reviews"]').forEach(link=>link.addEventListener('click',event=>{
+ if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||event.defaultPrevented)return
+ event.preventDefault()
+ if(location.hash!=='#reviews')history.pushState(null,'','#reviews')
+ alignReviews()
+}))
+if(location.hash==='#reviews')alignReviews()
 let touchX
 large.ontouchstart=e=>touchX=e.touches[0].clientX
 large.ontouchend=e=>{let delta=e.changedTouches[0].clientX-touchX;if(Math.abs(delta)>50)show(pos+(delta<0?1:-1))}
@@ -846,13 +914,40 @@ if(data.pendingReviews){
 }
 function draw(){
 if(!list.length){quotes.textContent='No reviews to show yet.';prev.parentElement.hidden=true;return}
-const size=Math.min(innerWidth<=760?1:3,list.length)
-quotes.innerHTML=Array.from({length:size},(_,n)=>list[(index+n)%list.length]).map(r=>'<article><span>'+'★'.repeat(r.rating)+'</span><blockquote>'+safe(r.body||'Rating only')+'</blockquote>'+safe(r.name)+'<small>'+r.source+' review</small></article>').join('')
-count.textContent=(index+1)+' / '+list.length;prev.parentElement.hidden=size===list.length
+const size=Math.min(innerWidth<=760?1:innerWidth<=1024?2:3,list.length)
+quotes.style.setProperty('--columns',size)
+quotes.innerHTML=Array.from({length:size},(_,n)=>list[(index+n)%list.length]).map(r=>{
+ const name=r.name?.trim()||'Studio guest'
+ const rating=Math.max(0,Math.min(5,Number(r.rating)||0))
+ return '<article><div class="stars" role="img" aria-label="'+rating+' out of 5 stars">'+'★'.repeat(rating)+'☆'.repeat(5-rating)+'</div>'+
+ '<blockquote>'+safe(r.body||'Rating only')+'</blockquote>'+
+ '<div class="byline"><span class="seal" aria-hidden="true">'+safe([...name][0].toUpperCase())+'</span><div>'+safe(name)+'<small>'+safe(r.source)+' review</small></div></div></article>'
+}).join('')
+count.textContent=String(index+1).padStart(2,'0')+' / '+String(list.length).padStart(2,'0')
+prev.parentElement.hidden=size===list.length
 }
-prev.onclick=()=>{index=(index-1+list.length)%list.length;draw()}
-next.onclick=()=>{index=(index+1)%list.length;draw()}
-if(!data.pendingReviews)draw();if(motion.matches)reveal?.observe(quotes);addEventListener('resize',draw)
+function moveReview(direction){
+ if(prev.parentElement.hidden||!list.length)return
+ index=(index+direction+list.length)%list.length
+ draw()
+ if(motion.matches)Array.from(quotes.children).forEach((card,i)=>card.animate([
+  {opacity:.35,transform:'translateX('+direction*18+'px)'},{opacity:1,transform:'none'}
+ ],{duration:320,delay:i*35,fill:'backwards',easing:'ease-out'}))
+}
+prev.onclick=()=>moveReview(-1)
+next.onclick=()=>moveReview(1)
+let swipe
+quotes.ontouchstart=e=>{swipe=e.touches.length===1?e.touches[0]:null}
+quotes.ontouchcancel=()=>{swipe=null}
+quotes.ontouchend=e=>{
+ if(!swipe)return
+ const dx=e.changedTouches[0].clientX-swipe.clientX,dy=e.changedTouches[0].clientY-swipe.clientY
+ swipe=null
+ if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)*1.5)moveReview(dx<0?1:-1)
+}
+if(!data.pendingReviews)draw()
+if(motion.matches)reveal?.observe(quotes)
+for(const width of [760,1024])matchMedia('(max-width:'+width+'px)').addEventListener('change',draw)
 viewer.onkeydown=e=>{if(e.key==='ArrowRight')show(pos+1);if(e.key==='ArrowLeft')show(pos-1)}
 let own=data.own
 function updateStars(){
