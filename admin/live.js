@@ -39,7 +39,7 @@ export function mountFilms(section,items,phone='6351028880'){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  const scenes=items.flatMap(item=>item.path===sample?
   [['Lotus',0,2.72],['Jasmine',3.55,5.42],['Varmala',6.28,8.76]].map(([name,start,end])=>({
-   ...item,start,end,fullTitle:item.title,title:name+' · AI concept'
+   ...item,scene:name,start,end,fullTitle:item.title,title:name+' · AI concept'
   })):[item])
  const track=document.createElement('div')
  track.className='filmTrack'
@@ -138,14 +138,19 @@ export function mountFilms(section,items,phone='6351028880'){
    video.loop=!item.end
    video.previewSource=mediaUrl(item.path)+(item.start?'#t='+item.start:'')
    if(item.end){
-    video.previewPoster=item.start?'/varmala.webp':'/hero.webp'
+    video.previewPoster={Lotus:'/hero.webp',Jasmine:'/story-0.webp',Varmala:'/varmala.webp'}[item.scene]
+    if(item.scene==='Jasmine')figure.className='jasmine'
     video.onloadedmetadata=()=>{video.currentTime=item.start}
     video.ontimeupdate=()=>{
      if(!video.seeking&&video.currentTime>=item.end)video.currentTime=item.start
     }
    }
    video.setAttribute('aria-label',item.title)
-   caption.textContent=item.title
+   if(item.scene){
+    const label=document.createElement('small')
+    label.textContent='AI concept'
+    caption.append(label,item.scene)
+   }else caption.textContent=item.title
    open.append(video)
    figure.append(open,caption)
    group.append(figure)
