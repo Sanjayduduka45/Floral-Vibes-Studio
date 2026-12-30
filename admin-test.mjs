@@ -29,3 +29,20 @@ for(const type of ['image/jpeg','video/mp4']){
  assert((await request('/storage/v1/object/studio-gallery/test',{token,body})).ok)
 }
 console.log('Dashboard build and simulated requests passed')
+
+const {sampleFilm}=await import('./dist/site/admin/client.js')
+const uploads=[
+ {id:'first',kind:'photo',created_at:'2026-05-01'},
+ {id:'demo',kind:'video',path:sampleFilm,created_at:'2026-08-01'},
+ {id:'older',kind:'video',created_at:'2026-05-02'},
+ {id:'latest',kind:'photo',created_at:'2026-06-01'},
+ {id:'newfilm',kind:'video',created_at:'2026-06-02'}
+]
+globalThis.fetch=async url=>Response.json(url.includes('fvs_media')?uploads:[])
+for(const who of [undefined,token]){
+ const result=await readStudio(who)
+ const ids=kind=>result.media.filter(m=>m.kind===kind).map(m=>m.id)
+ assert.deepEqual(ids('photo'),['latest','first'])
+ assert.deepEqual(ids('video'),['newfilm','older','demo'])
+}
+console.log('Newest photos and videos first for visitors and admins')

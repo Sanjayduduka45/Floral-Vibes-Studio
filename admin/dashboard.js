@@ -1,4 +1,4 @@
-import {configured,request,readStudio,mediaUrl} from './client.js'
+import {configured,request,readStudio,mediaUrl,sampleFilm} from './client.js'
 import {catalog,defaults,categories} from './catalog.js'
 const $=id=>document.getElementById(id)
 const login=$('login'),content=$('content'),upload=$('upload'),file=upload.elements.file
@@ -127,6 +127,19 @@ async function refreshStats(){
 }
 $('refreshStats').onclick=()=>run(refreshStats)
 const pricing=form=>({starting_price:form.elements.price.value?Number(form.elements.price.value):null})
+function uploadPanel(open){
+ upload.hidden=!open
+ $('newMedia').setAttribute('aria-expanded',String(open))
+ $('newMedia').textContent=open?'Close':'＋ Add '+(tab==='photo'?'photo':'video')
+ if(open)file.focus()
+}
+$('newMedia').onclick=()=>uploadPanel(upload.hidden)
+$('cancelUpload').onclick=()=>{
+ clearPreview()
+ upload.reset()
+ uploadPanel(false)
+ $('newMedia').focus()
+}
 function selectTab(next){
  if(next===tab)return
  resetAccount()
@@ -142,7 +155,10 @@ function selectTab(next){
  $('library').hidden=!['photo','video'].includes(tab)
  $('analytics').hidden=tab!=='analytics'
  if(tab==='analytics')run(refreshStats)
+ $('newMedia').hidden=$('library').hidden
  if($('library').hidden)return
+ uploadPanel(false)
+ $('visibility').value='all'
  clearPreview()
  upload.reset()
  $('search').value=''
@@ -160,24 +176,40 @@ async function save(table,body){
  return rows[0]
 }
 function draw(){
- const list=media.filter(m=>m.kind===tab&&m.title.toLowerCase().includes($('search').value.toLowerCase()))
+ const visibility=$('visibility').value
+ const query=$('search').value.trim().toLowerCase()
+ const list=media.filter(m=>m.kind===tab && m.title.toLowerCase().includes(query)
+   && (visibility==='all'||m.hidden===(visibility==='hidden')))
  $('total').textContent=(tab==='photo'?'Photos':'Videos')+' ('+list.length+')'
  release()
- if(!list.length)$('cards').textContent='No matching designs.'
+ if(!list.length){
+  const empty=document.createElement('p')
+  empty.className='empty'
+  empty.textContent=query||visibility!=='all'?'No matches. Try another title or filter.':'No uploads yet. Use the Add button above to get started.'
+  $('cards').append(empty)
+ }
  for(const m of list){
   const card=document.createElement('form')
   card.className='card'
   card.innerHTML='<label>Title<input name="title" required maxlength="70"></label><label>Category<select name="category"></select></label><div class="actions"><button class="primary">Save</button><button type="button"></button></div>'
+  const tile=document.createElement('article')
+  tile.className='tile'
+  tile.innerHTML='<div class="media"></div><div class="info"><div class="meta"><span></span><b></b></div><h3></h3><details><summary>Edit details</summary></details></div>'
+  const frame=tile.querySelector('.media'),edit=tile.querySelector('details')
+  edit.append(card)
   const src=mediaUrl(m.path||m.id+'.webp')
   const show=()=>{
-   const existing=card.querySelector('img,video,.private')
-   existing?.remove()
-   if(!m.hidden){card.prepend(preview(m.kind,src));return}
+   frame.replaceChildren()
+   tile.querySelector('h3').textContent=m.title
+   tile.querySelector('.meta span').textContent=categories[m.category]+(m.starting_price?' · ₹'+m.starting_price.toLocaleString('en-IN'):'')
+   tile.querySelector('b').textContent=m.hidden?'Hidden':'Published'
+   tile.classList.toggle('unpublished',m.hidden)
+   if(!m.hidden){frame.append(preview(m.kind,src));return}
    const button=document.createElement('button')
    button.type='button'
    button.className='private'
    button.textContent='Preview hidden '+m.kind
-   card.prepend(button)
+   frame.append(button)
    button.onclick=()=>run(async()=>{
     const response=await fetch(src,{cache:'no-store',headers:{Authorization:'Bearer '+token}})
     if(!response.ok)throw Error('Preview unavailable.')
@@ -201,6 +233,8 @@ function draw(){
    Object.assign(m,updated)
    show()
    toggle.textContent=m.hidden?'Publish':'Hide'
+   if('hidden' in change&&visibility!=='all')draw()
+   else if(!('hidden' in change))edit.open=false
    notify('Library updated.')
   }
   toggle.onclick=()=>run(()=>write({hidden:!m.hidden}))
@@ -214,7 +248,8 @@ function draw(){
    const del=document.createElement('button')
    del.type='button'
    del.textContent='Delete'
-   const sample=m.path==='6544307a-2dc1-45e7-939c-6bda76130d18.mp4'
+   del.className='danger'
+   const sample=m.path===sampleFilm
    if(sample){
     const note=document.createElement('p')
     note.textContent='AI sample · Hiding or deleting removes it from the site. The original stays in the public repository.'
@@ -233,10 +268,11 @@ function draw(){
    })
    card.querySelector('.actions').append(del)
   }
-  $('cards').append(card)
+  $('cards').append(tile)
  }
 }
 $('search').oninput=draw
+$('visibility').onchange=draw
 async function remove(table,id){
  const result=await request('/rest/v1/'+table+'?id=eq.'+encodeURIComponent(id),{token,method:'DELETE',headers:{Prefer:'return=representation'}})
  if(!result?.length)throw Error('No change confirmed. Refresh and try again.')
@@ -248,14 +284,24 @@ $('resetWebsite').onclick=()=>confirm('Restore the original text and contact det
 })
 function reviewCard(r){
  const form=document.createElement('form')
- form.className='box'
+ form.className='reviewEdit'
  form.innerHTML='<label>Customer name<input name="name" required maxlength="90"></label><label>Rating<input type="number" min="1" max="5" required name="rating"></label><label>Source<select name="source"><option>Customer</option><option>Google</option></select></label><label>Review<textarea name="body" rows="4" maxlength="600"></textarea></label><div class="actions"><button class="primary">Save</button><button type="button"></button></div>'
  for(const key of ['name','rating','body','source'])form.elements.namedItem(key).value=r[key]
+ const entry=document.createElement('details')
+ entry.className='box reviewEntry'
+ const summary=document.createElement('summary')
+ const describe=()=>{
+  summary.textContent=r.name?r.name+' · '+r.rating+'/5 · '+r.source:'New review'
+ }
+ describe()
+ entry.open=!r.id
+ entry.append(summary,form)
  const del=form.querySelector('button[type=button]')
+ del.className='danger'
  del.textContent=r.id?'Delete':'Cancel'
  del.onclick=()=>{
-  if(!r.id)return form.remove()
-  if(confirm('Remove this review from the website?'))run(async()=>{await remove('fvs_reviews',r.id);form.remove();notify('Review removed.')})
+  if(!r.id)return entry.remove()
+  if(confirm('Remove this review from the website?'))run(async()=>{await remove('fvs_reviews',r.id);entry.remove();notify('Review removed.')})
  }
  form.onsubmit=e=>{
   e.preventDefault()
@@ -263,10 +309,10 @@ function reviewCard(r){
   run(async()=>{
    r=await save('fvs_reviews',{...values,id:r.id||crypto.randomUUID(),rating:Number(values.rating)})
    del.textContent='Delete'
-   notify('Review saved.')
+   describe();entry.open=false;notify('Review saved.')
   })
  }
- return form
+ return entry
 }
 $('addReview').onclick=()=>$('quotes').prepend(reviewCard({name:'',rating:5,source:'Customer',body:''}))
 login.onsubmit=e=>{
@@ -321,7 +367,9 @@ upload.onsubmit=e=>{
   await request(endpoint+path,{token,body:f,headers:{'cache-control':'max-age=0'}})
   try{media.unshift(await save('fvs_media',{id,title,category,kind:tab,path,hidden:false,...(tab==='photo'?pricing(upload):{})}))}
   catch(err){await request(endpoint.slice(0,-1),{token,method:'DELETE',body:{prefixes:[path]}}).catch(()=>{});throw err}
-  clearPreview();upload.reset();$('search').value='';draw();notify('Published to the website.')
+  clearPreview();upload.reset();uploadPanel(false)
+  $('search').value='';$('visibility').value='all'
+  draw();window.scrollTo(0,0);notify('Published at the top of the library.')
  })
 }
 if(!configured){login.hidden=true;document.querySelector('.panel p').textContent='Studio access is awaiting Supabase configuration.'}
